@@ -19,11 +19,16 @@ plain HTML, CSS, and JavaScript. no framework, no build step, no dependencies.
   the works drift past rather than fly (keyboard and scrollbar stay native; `prefers-reduced-motion`
   gets an ordinary page). Click any piece for the full-resolution lightbox.
 - **the grid** (`index.html` — the landing page) — the full set in strict rows and columns, repeating
-  endlessly in every direction. It opens on a centred "systems" title over a dimmed sheet; the first
-  drag / wheel / touch / key dissolves the title and brings the tiles up to full. Drag, flick, or
-  scroll-wheel to pan; space wraps invisibly on both axes (the sheet is a 3×3 patchwork of identical
-  copies and the camera teleports by exactly one copy whenever it crosses one). On a keyboard, `Tab`
-  walks the tiles and the sheet pans to follow. (`grid.html` still works — it redirects here.)
+  endlessly in every direction, shuffled into a random order so it reads as a mix (tiles show just
+  their number — titles stay in the manifest but are hidden while you browse). It opens on a centred
+  "systems" title over a dimmed sheet; the first drag / wheel / touch / key dissolves the title and
+  brings the tiles up to full. Drag, flick, or scroll-wheel to pan; space wraps invisibly on both
+  axes (the sheet is a 3×3 patchwork of identical copies and the camera teleports by exactly one copy
+  whenever it crosses one). On a keyboard, `Tab` walks the tiles and the sheet pans to follow.
+  (`grid.html` still works — it redirects here.)
+- **the lightbox** (field + grid) — click a piece for the full-resolution view, with a quiet `save ↓`
+  link to download the original, `‹ › ` arrows (and arrow keys) to step through in order, and a reel
+  of shuffled thumbnails beneath it — tap one to jump somewhere new.
 - **the cutouts** (`cutouts.html`) — a compositor, not a gallery. It samples a handful of the
   transparent-background works and layers them over the dark ground at a violent range of scales;
   every reload deals a new composition, so it reads the same with 30 cutouts as with 300. Controls

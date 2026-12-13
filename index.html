@@ -48,10 +48,14 @@
 
 <!-- lightbox -->
 <div class="box" id="box" role="dialog" aria-modal="true" aria-label="image viewer">
-  <button class="nav prev" id="prev" aria-label="previous image"></button>
-  <img id="boxImg" alt="">
+  <div class="boxstage" id="boxStage">
+    <button class="nav prev" id="prev" aria-label="previous image"></button>
+    <img id="boxImg" alt="">
+    <button class="nav next" id="next" aria-label="next image"></button>
+  </div>
   <div class="cap" id="boxCap"></div>
-  <button class="nav next" id="next" aria-label="next image"></button>
+  <a class="boxdl" id="boxDl" download>save &darr;</a>
+  <div class="reel" id="boxReel" aria-label="more works"></div>
   <button class="close" id="close" aria-label="close image viewer">close ×</button>
 </div>
 

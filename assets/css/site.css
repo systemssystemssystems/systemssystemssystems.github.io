@@ -238,31 +238,69 @@ body{
   position:fixed; inset:0; z-index:60;
   background:rgba(5,5,6,.97);
   display:none;
-  align-items:center; justify-content:center;
   flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:14px; padding:54px 0 20px;
 }
 .box.open{ display:flex; }
-.box img{
-  max-width:92vw; max-height:82vh;
+/* the image and its two side arrows sit in a flexible stage; the caption,
+   save link and reel stack beneath it and always stay on screen */
+.boxstage{
+  position:relative; flex:1 1 auto; min-height:0;
+  width:100%; display:flex; align-items:center; justify-content:center;
+}
+#boxImg{
+  max-width:92vw; max-height:100%;
   box-shadow:0 40px 120px rgba(0,0,0,.85);
 }
 .box .cap{
-  margin-top:22px; font-size:11px; letter-spacing:.25em;
+  font-size:11px; letter-spacing:.25em;
   color:var(--dim); text-transform:lowercase;
 }
 .box .cap b{ color:var(--hot); font-weight:400; margin-right:1em; }
+/* save link + reel are deliberately quiet — nice extras, not chrome */
+.box .boxdl{
+  margin-top:-4px;
+  font-family:'IBM Plex Mono',monospace; font-size:10px;
+  letter-spacing:.25em; text-transform:lowercase; text-decoration:none;
+  color:var(--dim); cursor:pointer;
+}
+.box .boxdl:hover{ color:var(--hot); }
+.box .reel{
+  display:flex; gap:8px; max-width:92vw; width:max-content;
+  overflow-x:auto; overflow-y:hidden; padding:2px;
+  scrollbar-width:thin; scrollbar-color:var(--smoke) transparent;
+  opacity:.5; transition:opacity .25s ease;
+}
+.box .reel:hover{ opacity:.9; }
+.box .reel img{
+  flex:0 0 auto; height:52px; width:auto; min-width:34px; display:block;
+  cursor:pointer; opacity:.6;
+  transition:opacity .2s ease, box-shadow .2s ease;
+}
+.box .reel img:hover{ opacity:1; }
+.box .reel img.here{ opacity:1; box-shadow:0 0 0 1px var(--hot); }
 .box .close{
-  position:absolute; top:16px; right:22px;
+  position:absolute; top:16px; right:22px; z-index:2;
   background:none; border:none; color:var(--dim);
   font-family:'IBM Plex Mono',monospace; font-size:12px;
   letter-spacing:.2em; cursor:pointer; padding:8px;
 }
 .box .close:hover{ color:var(--hot); }
+/* little in-order arrows, down the sides of the stage — faint until hovered */
 .nav{
-  position:absolute; top:0; bottom:0; width:34%;
+  position:absolute; top:0; bottom:0; width:30%;
   background:none; border:none; cursor:pointer;
+  display:flex; align-items:center;
+  color:var(--dim); opacity:.4; line-height:1;
+  font-family:'IBM Plex Mono',monospace; font-size:28px;
+  transition:opacity .2s ease, color .2s ease;
 }
-.nav.prev{ left:0; } .nav.next{ right:0; }
+.nav.prev{ left:0; justify-content:flex-start; padding-left:26px; }
+.nav.next{ right:0; justify-content:flex-end; padding-right:26px; }
+.nav.prev::before{ content:'\2039'; }   /* ‹ */
+.nav.next::before{ content:'\203A'; }   /* › */
+.nav:hover, .nav:focus-visible{ opacity:1; color:var(--hot); }
 
 
 /* ---- sound toggle (bottom-left corner) ---- */
@@ -404,7 +442,10 @@ body.gridlanding.intro-done .gridintro{ opacity:0; }
   user-select:none;
   -webkit-user-select:none;
 }
-.tile figcaption b{ color:var(--hot); font-weight:400; margin-right:.8em; }
+.tile figcaption b{ color:var(--hot); font-weight:400; margin-right:0; }
+/* the grid shows the number only — titles stay in the manifest (they
+   order the works) but are hidden while you browse the sheet */
+.tile figcaption .meta{ display:none; }
 
 @media (prefers-reduced-motion: reduce){
   .grain{ animation:none; }
@@ -415,6 +456,8 @@ body.gridlanding.intro-done .gridintro{ opacity:0; }
   .piece::after{ animation:none; opacity:0 !important; }
   /* grid landing: keep the dim static and dismiss instantly — no fades */
   body.gridlanding .supergrid, .gridintro{ transition:none; }
+  /* lightbox extras: no opacity easing on the reel or the side arrows */
+  .box .reel, .box .reel img, .nav{ transition:none; }
 }
 
 /* ================================================================

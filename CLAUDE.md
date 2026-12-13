@@ -166,6 +166,31 @@ widened for a more zoomed-out first look with more works visible and no on-scree
 block fills the screen with no repeats; repeats only appear if the visitor pinch-zooms out past
 one block (inherent to an infinite sheet) or pans to the bottom seam (≤ COLS-1 padding tiles).
 
+**The grid is shuffled, and shows numbers only (Dec 2026).** Tiles are laid out in a random
+order (the `order` shuffle near the top of `grid.js`), so the sheet reads as a mix of everything
+rather than following the themed runs in which works are uploaded. Each tile keeps its *true*
+manifest index, so its derived number is still correct — the numbers just no longer run in
+sequence. The shuffle is computed **once** and reused by all nine blocks, so the 3×3 patchwork
+stays identical and wraps seamlessly; it's **unseeded**, so each visit is a fresh arrangement
+(seed it like the field's `mulberry32` if a stable layout is ever wanted). Grid tiles also show
+**only the number** — the title+year live in a `<span class="meta">` (added in `buildFigure`) that
+`.tile figcaption .meta{ display:none }` hides on the grid. The titles stay in the manifest (they
+order the works and still show on the **field** and in the **lightbox**); they're just hidden
+while browsing the sheet.
+
+### The lightbox has a save link, a reel, and visible arrows (Dec 2026)
+The shared lightbox (`lightbox.js`, used by field + grid) gained three quiet extras — kept
+deliberately low-key: a **`save ↓`** link under the caption (`#boxDl`) that downloads the
+full-res original under its own filename (just an `<a download>` at `work.src` — no file is ever
+altered); a **reel** strip beneath it (`#boxReel`) listing every work once in a *shuffled* order,
+built lazily on first open, click a thumb to jump there (the current one gets a `.here` outline
+and is scrolled to centre); and the pre-existing side nav zones now carry faint **`‹` / `›`
+arrows** that step in manifest order (arrow keys still work too). The markup is a `.boxstage`
+wrapper (image + the two `.nav` buttons) above the caption / save / reel, so the reel always
+stays on screen. Tab still cycles only the chrome (prev, next, save, close); the reel is a
+mouse/touch discovery extra. Both `index.html` and `field.html` carry the same `#box` markup —
+keep them in sync.
+
 ### Things that were tried and rejected
 - **Tilted/rotated pieces** on the field — rejected; everything sits square.
 - **The field as an infinite draggable plane** — built, shipped, and reverted at the artist's
@@ -206,9 +231,9 @@ one block (inherent to an infinite sheet) or pans to the bottom seam (≤ COLS-1
   address still resolves and redirects.
 - The 3-storey stacked SYSTEMS title was mobile-first, then promoted to all screens; each
   storey glitches on its own offset clock (the `animation-delay`s on the span pseudo-elements).
-- Grid **padding tiles** (`.padtile`) repeat the newest works to keep the last row full at any
-  column count — real, clickable, excluded from tab order. On a repeating sheet, repeats are
-  native vocabulary, not a hack.
+- Grid **padding tiles** (`.padtile`) repeat the first works in the shuffled order (the ones at
+  the opening top-left) to keep the last row full at any column count — real, clickable, excluded
+  from tab order. On a repeating sheet, repeats are native vocabulary, not a hack.
 - Some originals have quirky names (`z.PNG` uppercase, `h.jpeg`/`i.jpeg`, dotted stems like
   `1.2.png`). They are what they are; the manifest matches them byte-for-byte (hard rule 3).
 - The artist is a self-taught beginner who learned by building this. Explain changes in plain

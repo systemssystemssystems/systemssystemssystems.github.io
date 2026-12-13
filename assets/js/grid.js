@@ -27,12 +27,25 @@ supergrid.style.transformOrigin = '0 0';
 let PW = 0, PH = 0;               /* the wrap periods (block + gap) */
 const blocks = [];
 
+/* the sheet is shuffled: tiles sit in a random order so the grid reads
+   as a mix of everything rather than following the themed runs in which
+   works are uploaded. Each tile keeps its true manifest index, so its
+   number is real — the numbers just no longer run in sequence. The
+   shuffle is computed once and reused by all nine blocks, so the 3x3
+   patchwork stays identical and wraps seamlessly. Unseeded: a fresh
+   arrangement every visit. */
+const order = WORKS.map((_, i) => i);
+for(let i = order.length - 1; i > 0; i--){
+  const j = Math.floor(Math.random() * (i + 1));
+  [order[i], order[j]] = [order[j], order[i]];
+}
+
 function buildBlock(tabbable){
   const g = document.createElement('div');
   g.className = 'grid gridblock';
   if(!tabbable) g.setAttribute('aria-hidden', 'true');
-  WORKS.forEach((work, i) => {
-    const fig = buildFigure(work, i, 'tile');
+  order.forEach(i => {
+    const fig = buildFigure(WORKS[i], i, 'tile');
     /* only the centre copy joins the tab order — nine identical
        copies would mean nine identical stops for every tile */
     if(!tabbable) fig.tabIndex = -1;
@@ -41,16 +54,18 @@ function buildBlock(tabbable){
     if(tabbable) fig.addEventListener('focus', () => revealTile(fig));
     g.appendChild(fig);
   });
-  /* padding tiles: up to COLS-1 repeats of the newest works, shown
-     as needed (in layout) so the final row is always full at any
-     column count. They're real, clickable duplicates — on an
-     endlessly repeating sheet, a repeat is native behaviour. The
-     widest layout is 6 columns, so 5 padtiles always suffice. */
+  /* padding tiles: up to COLS-1 repeats of the first works in the
+     shuffled order (the ones at the opening top-left), shown as needed
+     (in layout) so the final row is always full at any column count.
+     They're real, clickable duplicates — on an endlessly repeating
+     sheet, a repeat is native behaviour. The widest layout is 6
+     columns, so 5 padtiles always suffice. */
   for(let p = 0; p < 5; p++){
-    const fig = buildFigure(WORKS[p], p, 'tile padtile');
+    const idx = order[p];
+    const fig = buildFigure(WORKS[idx], idx, 'tile padtile');
     fig.tabIndex = -1;
     fig.setAttribute('aria-hidden', 'true');
-    fig.addEventListener('click', () => { if(dragDist < 10) Lightbox.open(p); });
+    fig.addEventListener('click', () => { if(dragDist < 10) Lightbox.open(idx); });
     g.appendChild(fig);
   }
   return g;
@@ -247,9 +262,9 @@ if(document.fonts && document.fonts.ready)
 
 /* go */
 layout();
-/* open on a block's interior top-left (newest works first), not on a
-   seam — so the padding tiles that complete the last row never show in
-   the opening view, and nothing repeats until you pan to the bottom */
+/* open on a block's interior top-left, not on a seam — so the padding
+   tiles that complete the last row never show in the opening view, and
+   nothing repeats until you pan to the bottom */
 camX = innerWidth / 2;
 camY = innerHeight / 2;
 render();

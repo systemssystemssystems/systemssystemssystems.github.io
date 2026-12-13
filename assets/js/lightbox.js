@@ -19,7 +19,10 @@ function thumbFor(work){
 }
 
 /* build the standard <figure> for a work: thumb inline, escaped
-   caption, and a silent fallback to the original if the thumb 404s */
+   caption, and a silent fallback to the original if the thumb 404s.
+   The number is a bare <b>; the title+year sit in a <span class="meta">
+   so a page can hide them with CSS (the grid shows the number only)
+   without the title ever leaving the manifest. */
 function buildFigure(work, i, className){
   const fig = document.createElement('figure');
   fig.className = className;
@@ -27,7 +30,7 @@ function buildFigure(work, i, className){
   const num = String(WORKS.length - i).padStart(2, '0');
   fig.innerHTML = `
     <img src="${esc(thumbFor(work))}" alt="${esc(work.title)}" loading="lazy" decoding="async" draggable="false">
-    <figcaption><b>${num}</b>${esc(work.title)} — ${esc(work.year)}</figcaption>`;
+    <figcaption><b>${num}</b><span class="meta">${esc(work.title)} — ${esc(work.year)}</span></figcaption>`;
   const img = fig.querySelector('img');
   img.addEventListener('error', () => { img.src = work.src; }, { once:true });
   return fig;
@@ -35,14 +38,44 @@ function buildFigure(work, i, className){
 
 const Lightbox = (() => {
   const box = document.getElementById('box');
+  const stage = document.getElementById('boxStage');
   const img = document.getElementById('boxImg');
   const cap = document.getElementById('boxCap');
-  const focusables = [
-    document.getElementById('prev'),
-    document.getElementById('next'),
-    document.getElementById('close'),
-  ];
-  let current = 0, lastFocus = null;
+  const dl  = document.getElementById('boxDl');
+  const reel = document.getElementById('boxReel');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const closeBtn = document.getElementById('close');
+  /* Tab cycles the chrome controls only; the reel is a mouse/touch
+     discovery extra (the arrows / arrow keys cover ordered navigation) */
+  const focusables = [prev, next, dl, closeBtn].filter(Boolean);
+  let current = 0, lastFocus = null, reelItems = null;
+
+  /* the strip under the image: every work once, in a shuffled order so
+     it reads as a mix rather than a continuation of the current run.
+     Built lazily on first open — a page that never opens it pays nothing. */
+  function buildReel(){
+    if(reelItems || !reel) return;
+    reelItems = new Array(WORKS.length);
+    const order = WORKS.map((_, i) => i);
+    for(let i = order.length - 1; i > 0; i--){        /* fisher-yates */
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    const frag = document.createDocumentFragment();
+    order.forEach(i => {
+      const w = WORKS[i];
+      const t = document.createElement('img');
+      t.src = thumbFor(w); t.alt = w.title;
+      t.loading = 'lazy'; t.decoding = 'async'; t.draggable = false;
+      t.tabIndex = -1;
+      t.addEventListener('error', () => { t.src = w.src; }, { once:true });
+      t.addEventListener('click', () => open(i));
+      reelItems[i] = t;
+      frag.appendChild(t);
+    });
+    reel.appendChild(frag);
+  }
 
   function open(i){
     current = (i + WORKS.length) % WORKS.length;
@@ -51,11 +84,21 @@ const Lightbox = (() => {
     img.alt = w.title;
     const num = String(WORKS.length - current).padStart(2, '0');
     cap.innerHTML = `<b>${num}</b>${esc(w.title)} — ${esc(w.year)}`;
+    if(dl){                          /* save the original, under its own filename */
+      dl.href = w.src;
+      dl.setAttribute('download', w.src.split('/').pop());
+    }
     if(!box.classList.contains('open')){
       lastFocus = document.activeElement;
       box.classList.add('open');
       document.body.style.overflow = 'hidden';
-      focusables[2].focus();
+      closeBtn.focus();
+    }
+    buildReel();                     /* box is displayed now, so the reel can centre */
+    if(reelItems){
+      reelItems.forEach((el, k) => el && el.classList.toggle('here', k === current));
+      const here = reelItems[current];
+      if(here) here.scrollIntoView({ inline:'center', block:'nearest' });
     }
   }
   function close(){
@@ -66,10 +109,10 @@ const Lightbox = (() => {
   const step = d => open(current + d);
   const isOpen = () => box.classList.contains('open');
 
-  focusables[2].addEventListener('click', close);
-  focusables[0].addEventListener('click', () => step(-1));
-  focusables[1].addEventListener('click', () => step(1));
-  box.addEventListener('click', e => { if(e.target === box) close(); });
+  closeBtn.addEventListener('click', close);
+  prev.addEventListener('click', () => step(-1));
+  next.addEventListener('click', () => step(1));
+  box.addEventListener('click', e => { if(e.target === box || e.target === stage) close(); });
 
   window.addEventListener('keydown', e => {
     if(!isOpen()) return;
@@ -79,10 +122,10 @@ const Lightbox = (() => {
     if(e.key === 'Tab'){             /* keep focus inside the dialog */
       e.preventDefault();
       const idx = focusables.indexOf(document.activeElement);
-      const next = e.shiftKey
+      const to = e.shiftKey
         ? (idx <= 0 ? focusables.length - 1 : idx - 1)
         : (idx === -1 || idx === focusables.length - 1 ? 0 : idx + 1);
-      focusables[next].focus();
+      focusables[to].focus();
     }
   });
 
