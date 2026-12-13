@@ -97,10 +97,14 @@ full weight, until the script next runs.
 ## thumbnails
 
 The originals total tens of megabytes, and the grid page renders the whole set nine times over, so
-the pages display generated derivatives (max 1400 px, opaque images as JPEG, transparent ones as
-PNG) and save the originals for the lightbox. `images/thumbs/index.js` maps original → thumb; a
-thumb only earns a manifest entry by being genuinely smaller than its original. Everything under
-`images/thumbs/` is disposable output — regenerate it, never hand-edit it.
+the pages display generated derivatives and save the originals for the lightbox. There are **two
+tiers**: `images/thumbs/` (standard, max 640 px) for desktop/tablet and `images/thumbs/sm/` (phone,
+max 400 px) served to screens ≤ 640 px — so phones pull a far lighter set. Format is chosen by
+*real* transparency, not just an alpha channel: opaque images (most of them) become JPEG, and only
+images that actually use transparency stay PNG — which is what keeps the set small.
+`images/thumbs/index.js` holds two maps (`THUMBS` and `THUMBS_SM`), each original → thumb; a thumb
+only earns an entry by being genuinely smaller than its original. Everything under `images/thumbs/`
+is disposable output — regenerate it, never hand-edit it.
 
 Neither generator installs dependencies: macOS uses `sips`, while Windows uses `System.Drawing`.
 GitHub Actions deletes the checked-in derivatives, regenerates them independently on both operating

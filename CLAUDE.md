@@ -85,9 +85,16 @@ and `images/cutouts/`.
 - `assets/js/cutouts-extra.js` — `CUTOUTS_EXTRA`, the manifest of **cutout-only** works, loaded
   **only** by `cutouts.html`. Each `src` points straight at a committed derivative in
   `images/cutouts/`. Kept out of `works.js` so it can't affect field/grid numbering.
-- `images/thumbs/` — generated. `index.js` maps `original filename → thumb filename`; an image
-  missing from the map silently serves its original (that's the designed fallback, not a bug — but
-  it means a forgotten `make-thumbs.sh` run costs megabytes, so check for unmapped images).
+- `images/thumbs/` — generated, in **two tiers**: `images/thumbs/` (standard, max 640px) and
+  `images/thumbs/sm/` (phone, max 400px). `index.js` holds two maps, `window.THUMBS` (standard) and
+  `window.THUMBS_SM` (phone), both `original filename → thumb filename`. `thumbFor()` (lightbox.js)
+  serves the phone tier to `innerWidth <= 640` screens and the standard tier otherwise; an image in
+  neither map silently serves its original (the designed fallback — but a forgotten
+  `make-thumbs.sh` run costs megabytes, so check for unmapped images). **Format is by real
+  transparency, not the alpha channel**: `make-thumbs.sh` runs `thumb-has-transparency.py` (pure
+  stdlib) so an opaque image with an unused alpha channel becomes a small JPEG; only images that
+  actually use transparency stay PNG. That one change roughly halved the standard tier (the PNGs
+  were most of the weight); the phone tier cuts mobile again (~24MB → ~7MB on phones).
 - `images/cutouts/` — generated alpha-preserving derivatives for the cutouts page (JPEG thumbs
   can't carry transparency, so cutouts need their own tier). `make-cutouts.sh` builds the ones for
   `cutout`-flagged `works.js` entries; the `x**` files for `cutouts-extra.js` are committed directly
@@ -224,8 +231,10 @@ but ~1600px), not touching the originals — deferred as more build machinery.
   3×3 block patchwork stops covering the viewport (you'd see the void); 1.6 is the sharpness
   ceiling for 640px thumbnails. Raising S_MAX requires bigger thumbs; lowering S_MIN requires
   a 5×5 patchwork (~2.8× the tiles — reconsider performance first).
-- **Thumbnail cap 640px** (`tools/make-thumbs.*`): sized for tiles at max zoom. Was 1400px
-  once; that made 500–900KB "thumbnails" and got cut down ~4×.
+- **Thumbnail caps 640px / 400px** (`tools/make-thumbs.*`): the standard tier is sized for tiles
+  at max zoom (was 1400px once; that made 500–900KB "thumbnails" and got cut ~4×); the phone tier
+  (400px) covers a ~125px phone tile up to ~3× DPR. Raising the phone cap or `JPEG_QUALITY_SM`
+  trades mobile weight for sharpness-when-zoomed.
 - **The seed `20260713`** (`assets/js/field.js`): makes every visit *open* with the same
   arrangement before diverging randomly. Changing it reshuffles the opening composition —
   a legitimate artistic act, but the artist's, not yours.

@@ -14,8 +14,15 @@ function esc(s){
    No manifest entry — or no manifest at all — falls back to the
    original file, so a missing thumb can never break the site. */
 function thumbFor(work){
-  const t = window.THUMBS && window.THUMBS[work.src.split('/').pop()];
-  return t ? 'images/thumbs/' + t : work.src;
+  const file = work.src.split('/').pop();
+  const t = window.THUMBS && window.THUMBS[file];
+  if(!t) return work.src;                       /* no thumb -> original (the fallback) */
+  /* phones get the lighter phone tier (images/thumbs/sm/) when one exists;
+     wider screens get the standard tier. the tray in the lightbox and the
+     field/grid tiles all go through here, so all of them benefit. */
+  if(window.innerWidth <= 640 && window.THUMBS_SM && window.THUMBS_SM[file])
+    return 'images/thumbs/sm/' + window.THUMBS_SM[file];
+  return 'images/thumbs/' + t;
 }
 
 /* build the standard <figure> for a work: thumb inline, escaped
