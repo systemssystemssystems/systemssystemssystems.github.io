@@ -190,20 +190,6 @@ stays identical and wraps seamlessly; it's **unseeded**, so each visit is a fres
 order the works and still show on the **field** and in the **lightbox**); they're just hidden
 while browsing the sheet.
 
-**Thumbnail loading is hand-managed (Dec 2026).** `loading="lazy"` does **not** defer reliably
-inside the transformed infinite canvas — the browser fires nearly every thumb at once, which made
-the first paint crawl on mobile (blank-ish behind the intro for 5–10s while ~130 thumbs queued).
-So `grid.js` parks the thumbs itself (`park()` moves `src` → `data-src`) and releases them in
-priority waves (`wake*`): the centre block's opening screenful (`EAGER_TILES`, the first tiles in
-shuffled order — which is exactly what the offset opening camera shows) loads **immediately** at
-`fetchpriority="high"`; the rest of the centre block is released on idle after `load` (so a lingering
-visitor's sheet is ready when they move); the **eight duplicate wrap blocks** (`deferWrap`, ~1300
-imgs) stay parked until the **first pan/scroll/key** — a pan is what reveals them, and they share
-the centre's URLs so they're cache hits (and cost nothing if the visitor never pans). Don't restore
-a plain eager `src` on every tile — that's the regression this fixed. `.tile img` has
-`aspect-ratio:1/1`, so a parked (src-less) img still occupies its cell and `layout()`'s block
-measurement stays correct.
-
 ### The lightbox has a save link, a reel, and visible arrows (Dec 2026)
 The shared lightbox (`lightbox.js`, used by field + grid) gained three quiet extras — kept
 deliberately low-key: a **`save ↓`** link under the caption (`#boxDl`) that downloads the
