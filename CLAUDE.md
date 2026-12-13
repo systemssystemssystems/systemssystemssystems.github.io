@@ -159,12 +159,24 @@ grid opens on an **intro**: the stacked "systems" title centred over a dimmed sh
 dissolves (title fades, tiles rise to full) on the first drag / wheel / touch / key — see
 `.gridintro` / `body.gridlanding` in the CSS and `dismissIntro()` in `grid.js`. The opening
 camera is offset to a block's interior top-left (`camX/​camY = innerWidth/innerHeight / 2`) so
-the padding-tile repeats at the block seam never show in the first view. Default columns were
-widened for a more zoomed-out first look with more works visible and no on-screen repeats:
+the padding-tile repeats at the block seam never show in the first view. On-screen columns (the
+zoom / cell size, `COLS`) were widened for a more zoomed-out first look with more works visible:
 **6 desktop / 4 mid / 3 phone** (was 4/3/2) — set in `grid.js` `layout()`, mirrored in the CSS
-`.grid` fallbacks. One block still spans exactly the viewport width at scale 1, so a single
-block fills the screen with no repeats; repeats only appear if the visitor pinch-zooms out past
-one block (inherent to an infinite sheet) or pans to the bottom seam (≤ COLS-1 padding tiles).
+`.grid` fallbacks. Repeats appear only if the visitor pinch-zooms out past one block (inherent to
+an infinite sheet) or pans far enough to reach a block seam.
+
+**The block is shaped to the screen, not one screen wide (Dec 2026).** The number of columns
+*per block* (`BCOLS`) is **separate** from the number *on screen* (`COLS`). If they were equal the
+block would be exactly one screen wide, so panning one screen sideways would wrap straight back to
+the same tiles — that was the "scroll right and see the same works over and over" bug. Instead
+`layout()` shapes the block to the viewport's aspect ratio —
+`BCOLS = clamp(COLS .. 16, round(sqrt(N · innerWidth/innerHeight)))` — so the block is about as
+many screens wide as it is tall (~2.5–3.4 screens each way at N≈148) and the sheet drifts equally
+far in every direction before repeating. It's pure rearrangement of the same `N` tiles, so there's
+**no extra cost**; it's a fixed budget, though — spreading the works wider makes the block
+correspondingly shorter (you can't have both axes endless with a finite set). More genuine
+"endlessness" needs more works or a further zoom-out, not reshaping. Padtiles are built up to
+`MAXPAD` (15, covers the capped `BCOLS`) and `layout()` shows just enough to complete the last row.
 
 **The grid is shuffled, and shows numbers only (Dec 2026).** Tiles are laid out in a random
 order (the `order` shuffle near the top of `grid.js`), so the sheet reads as a mix of everything
@@ -190,6 +202,13 @@ wrapper (image + the two `.nav` buttons) above the caption / save / reel, so the
 stays on screen. Tab still cycles only the chrome (prev, next, save, close); the reel is a
 mouse/touch discovery extra. Both `index.html` and `field.html` carry the same `#box` markup —
 keep them in sync.
+
+The lightbox image loads **progressively**: `open()` sets `#boxImg` to the (already-cached) thumb
+at once so the view never sits blank on a slow phone, then preloads the full-res original off-DOM
+and swaps it in on decode — guarded by a `loadToken` so a fast swipe can't land a stale image. The
+originals are shown at full res (hard rule 1 — never shrink them); this only hides the wait. If
+load time ever needs a real cut, the move is a new mid-size derivative tier (like `images/cutouts/`
+but ~1600px), not touching the originals — deferred as more build machinery.
 
 ### Things that were tried and rejected
 - **Tilted/rotated pieces** on the field — rejected; everything sits square.

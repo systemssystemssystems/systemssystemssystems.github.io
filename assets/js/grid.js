@@ -18,9 +18,13 @@ const canvas = document.getElementById('gridcanvas');
 const supergrid = document.getElementById('supergrid');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let COLS = 4, GAP = 26;
+let COLS = 4, GAP = 26, BCOLS = 12; /* COLS = columns ON SCREEN (the zoom);
+   BCOLS = columns PER BLOCK (the shape), recomputed in layout() */
 const S_MIN = 0.6, S_MAX = 1.6;   /* zoom barriers: 0.6 keeps the 3x3
    patchwork covering the screen; 1.6 keeps thumbnails sharp */
+/* enough padding tiles for the widest block we ever shape (BCOLS is
+   capped at 16 in layout, so a last row never needs more than 15) */
+const MAXPAD = 15;
 
 supergrid.style.transformOrigin = '0 0';
 
@@ -54,13 +58,12 @@ function buildBlock(tabbable){
     if(tabbable) fig.addEventListener('focus', () => revealTile(fig));
     g.appendChild(fig);
   });
-  /* padding tiles: up to COLS-1 repeats of the first works in the
-     shuffled order (the ones at the opening top-left), shown as needed
-     (in layout) so the final row is always full at any column count.
-     They're real, clickable duplicates — on an endlessly repeating
-     sheet, a repeat is native behaviour. The widest layout is 6
-     columns, so 5 padtiles always suffice. */
-  for(let p = 0; p < 5; p++){
+  /* padding tiles: repeats of the first works in the shuffled order (the
+     ones at the opening top-left), shown as needed (in layout) so the
+     block's final row is always full for whatever BCOLS layout picks.
+     Real, clickable duplicates — on an endlessly repeating sheet, a
+     repeat is native behaviour. */
+  for(let p = 0; p < MAXPAD; p++){
     const idx = order[p];
     const fig = buildFigure(WORKS[idx], idx, 'tile padtile');
     fig.tabIndex = -1;
@@ -96,13 +99,21 @@ function revealTile(fig){
   needsRender = true;
 }
 
-/* size the cells so one block spans exactly the viewport width,
-   with uniform gaps everywhere — including across the wrap seam */
+/* size the cells so COLS of them span the viewport width (the zoom),
+   while the block itself is BCOLS wide — several screens — with uniform
+   gaps everywhere, including across the wrap seam */
 function layout(){
   COLS = innerWidth <= 640 ? 3 : (innerWidth <= 1100 ? 4 : 6);
   GAP = innerWidth <= 640 ? 14 : 26;
-  /* show just enough padding tiles to complete the last row */
-  const need = (COLS - (WORKS.length % COLS)) % COLS;
+  /* shape the block to the screen's aspect ratio so it's about as many
+     screens wide as it is tall — both directions drift equally far before
+     the sheet repeats (all N works spread over width*height ≈ N cells).
+     wider than COLS (so it's never under one screen wide) and capped so
+     the padtile budget holds. */
+  BCOLS = Math.max(COLS, Math.min(16,
+    Math.round(Math.sqrt(WORKS.length * innerWidth / innerHeight))));
+  /* show just enough padding tiles to complete the block's last row */
+  const need = (BCOLS - (WORKS.length % BCOLS)) % BCOLS;
   blocks.forEach(b => {
     b.querySelectorAll('.padtile').forEach((el, i) => {
       el.style.display = i < need ? '' : 'none';
@@ -110,7 +121,7 @@ function layout(){
   });
   const cell = (window.innerWidth - COLS * GAP) / COLS;
   blocks.forEach(b => {
-    b.style.gridTemplateColumns = `repeat(${COLS}, ${cell}px)`;
+    b.style.gridTemplateColumns = `repeat(${BCOLS}, ${cell}px)`;
     b.style.gap = GAP + 'px';
     b.style.position = 'absolute';
   });

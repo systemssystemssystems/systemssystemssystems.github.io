@@ -49,7 +49,7 @@ const Lightbox = (() => {
   /* Tab cycles the chrome controls only; the reel is a mouse/touch
      discovery extra (the arrows / arrow keys cover ordered navigation) */
   const focusables = [prev, next, dl, closeBtn].filter(Boolean);
-  let current = 0, lastFocus = null, reelItems = null;
+  let current = 0, lastFocus = null, reelItems = null, loadToken = 0;
 
   /* the strip under the image: every work once, in a shuffled order so
      it reads as a mix rather than a continuation of the current run.
@@ -80,8 +80,20 @@ const Lightbox = (() => {
   function open(i){
     current = (i + WORKS.length) % WORKS.length;
     const w = WORKS[current];
-    img.src = w.src;                 /* the box always shows the full-res original */
     img.alt = w.title;
+    /* progressive: show the thumb at once (it's already cached from the
+       grid, so the view never sits blank on a slow phone), then swap up
+       to the full-res original the moment it has decoded. a token guards
+       against a fast swipe landing the wrong image after its load. */
+    const token = ++loadToken;
+    const thumb = thumbFor(w);
+    img.src = thumb;
+    if(thumb !== w.src){
+      const full = new Image();
+      full.decoding = 'async';
+      full.onload = () => { if(token === loadToken) img.src = w.src; };
+      full.src = w.src;
+    }
     const num = String(WORKS.length - current).padStart(2, '0');
     cap.innerHTML = `<b>${num}</b>${esc(w.title)} — ${esc(w.year)}`;
     if(dl){                          /* save the original, under its own filename */
