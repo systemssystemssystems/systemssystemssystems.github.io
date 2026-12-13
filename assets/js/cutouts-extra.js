@@ -72,4 +72,28 @@ const CUTOUTS_EXTRA = [
   { src:"images/cutouts/x70.png", invert:true },  // throwie_20260830_205114.png
   { src:"images/cutouts/x71.png", invert:true },  // throwie_20260830_205136.png
   { src:"images/cutouts/x72.png", invert:true },  // throwie_20260830_211135.png
+  { src:"images/cutouts/x73.png" },  // angel-frieze-cutout-bw.png
+  { src:"images/cutouts/x74.png" },  // boards-cutout-bw.png
+  { src:"images/cutouts/x75.png", invert:true },  // branches-1131-silhouette.png
+  { src:"images/cutouts/x76.png", invert:true },  // branches-1134-silhouette.png
+  { src:"images/cutouts/x77.png", invert:true },  // branches-1187-silhouette.png
+  { src:"images/cutouts/x78.png", invert:true },  // branches-1189-silhouette.png
+  { src:"images/cutouts/x79.png", invert:true },  // branches-1197-silhouette.png
+  { src:"images/cutouts/x80.png" },  // framed-painting-bw.png
+  { src:"images/cutouts/x81.png" },  // painting-cutout-bw.png
+  { src:"images/cutouts/x82.png", invert:true },  // pylon-front-cutout.png
+  { src:"images/cutouts/x83.png", invert:true },  // pylon-star-tile.png
+  { src:"images/cutouts/x84.png" },  // throwie_20261123_205919.png (light sketch)
+  { src:"images/cutouts/x85.png", invert:true },  // throwie_20261123_210430.png
+  { src:"images/cutouts/x86.png", invert:true },  // throwie_20261123_210803.png
+  { src:"images/cutouts/x87.png", invert:true },  // throwie_20261123_210945.png
+  { src:"images/cutouts/x88.png", invert:true },  // throwie_20261125_195150.png
+  { src:"images/cutouts/x89.png", invert:true },  // throwie_20261125_195354.png
+  { src:"images/cutouts/x90.png", invert:true },  // throwie_20261125_195421.png
+  { src:"images/cutouts/x91.png", invert:true },  // throwie_20261125_195432.png
+  { src:"images/cutouts/x92.png", invert:true },  // throwie_20261125_195529.png
+  { src:"images/cutouts/x93.png", invert:true },  // throwie_20261125_195557.png
+  { src:"images/cutouts/x94.png", invert:true },  // throwie_20261125_195657.png
+  { src:"images/cutouts/x95.png", invert:true },  // throwie_20261125_195706.png
+  { src:"images/cutouts/x96.png", invert:true },  // throwie_20261125_200053.png
 ];
