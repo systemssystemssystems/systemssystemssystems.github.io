@@ -25,6 +25,14 @@ const S_MIN = 0.6, S_MAX = 1.6;   /* zoom barriers: 0.6 keeps the 3x3
 /* enough padding tiles for the widest block we ever shape (BCOLS is
    capped at 16 in layout, so a last row never needs more than 15) */
 const MAXPAD = 15;
+/* the opening camera sits at the centre block's top-left, so its first
+   tiles (in shuffled order) are the ones on screen at load. we fetch just
+   those eagerly / at high priority, instead of letting the ~150 thumbs
+   (built nine times over for the wrap) all queue up unprioritised and
+   trickle in — that was the slow, blank-ish first paint on mobile. a
+   generous count covers the first screenful at any breakpoint; everything
+   else stays lazy and loads as it scrolls into view. */
+const EAGER_TILES = 40;
 
 supergrid.style.transformOrigin = '0 0';
 
@@ -44,15 +52,37 @@ for(let i = order.length - 1; i > 0; i--){
   [order[i], order[j]] = [order[j], order[i]];
 }
 
+/* `loading="lazy"` doesn't defer reliably inside the transformed infinite
+   canvas — the browser fires nearly every thumb at once, which is what made
+   the first paint crawl on mobile. So we hold the thumbs ourselves: the src
+   is parked in data-src and assigned later (see wake* below). Two queues:
+   the centre block's off-screen tiles (filled just after load) and the eight
+   duplicate wrap-blocks (filled only once the visitor starts to pan — same
+   URLs as the centre, so they're cache hits and cost nothing if nobody pans). */
+const deferCentre = [], deferWrap = [];
+function park(im, centre){
+  im.dataset.src = im.getAttribute('src');
+  im.removeAttribute('src');
+  (centre ? deferCentre : deferWrap).push(im);
+}
+
 function buildBlock(tabbable){
   const g = document.createElement('div');
   g.className = 'grid gridblock';
   if(!tabbable) g.setAttribute('aria-hidden', 'true');
-  order.forEach(i => {
+  order.forEach((i, pos) => {
     const fig = buildFigure(WORKS[i], i, 'tile');
     /* only the centre copy joins the tab order — nine identical
        copies would mean nine identical stops for every tile */
     if(!tabbable) fig.tabIndex = -1;
+    const im = fig.querySelector('img');
+    if(tabbable && pos < EAGER_TILES){
+      /* the opening screenful — load it now, ahead of everything */
+      im.loading = 'eager';
+      im.setAttribute('fetchpriority', 'high');
+    } else {
+      park(im, tabbable);
+    }
     fig.addEventListener('click', () => { if(dragDist < 10) Lightbox.open(i); });
     fig.addEventListener('keydown', e => { if(e.key === 'Enter') Lightbox.open(i); });
     if(tabbable) fig.addEventListener('focus', () => revealTile(fig));
@@ -68,11 +98,23 @@ function buildBlock(tabbable){
     const fig = buildFigure(WORKS[idx], idx, 'tile padtile');
     fig.tabIndex = -1;
     fig.setAttribute('aria-hidden', 'true');
+    park(fig.querySelector('img'), tabbable);
     fig.addEventListener('click', () => { if(dragDist < 10) Lightbox.open(idx); });
     g.appendChild(fig);
   }
   return g;
 }
+
+/* assign the parked srcs; each queue fires once */
+function wake(list){
+  for(const im of list) if(im.dataset.src){ im.src = im.dataset.src; delete im.dataset.src; }
+  list.length = 0;
+}
+let centreWoken = false, wrapWoken = false;
+function wakeCentre(){ if(!centreWoken){ centreWoken = true; wake(deferCentre); } }
+function wakeWrap(){ if(!wrapWoken){ wrapWoken = true; wake(deferWrap); } }
+const whenIdle = (cb, t) =>
+  (window.requestIdleCallback ? requestIdleCallback(cb, { timeout: t }) : setTimeout(cb, t));
 
 /* nine identical copies in a 3x3 patchwork; centre one is tabbable */
 for(let by = 0; by < 3; by++){
@@ -184,7 +226,9 @@ function dismissIntro(){
   introGone = true;
   document.body.classList.add('intro-done');
 }
-function hideHint(){ if(hint) hint.classList.add('gone'); dismissIntro(); }
+/* first reach into the sheet: dismiss the intro and release every parked
+   thumb (the wrap blocks included, since a pan is about to reveal them) */
+function hideHint(){ if(hint) hint.classList.add('gone'); dismissIntro(); wakeCentre(); wakeWrap(); }
 
 const pointers = new Map();
 let prevMid = null, prevDist = 0;
@@ -260,12 +304,17 @@ window.addEventListener('wheel', e => {
   }
 }, { passive:false });
 
-window.addEventListener('keydown', dismissIntro);
+window.addEventListener('keydown', () => { dismissIntro(); wakeCentre(); wakeWrap(); });
 
 window.addEventListener('resize', () => { layout(); needsRender = true; });
 /* re-measure once everything has arrived — a late font swap changes
-   caption height, and a stale PH would show at the wrap seam */
-window.addEventListener('load', () => { layout(); needsRender = true; });
+   caption height, and a stale PH would show at the wrap seam. also, if the
+   visitor just lingers on the intro, quietly fill in the rest of the centre
+   block once idle so the sheet is ready the moment they do move. */
+window.addEventListener('load', () => {
+  layout(); needsRender = true;
+  whenIdle(wakeCentre, 1200);
+});
 if(document.fonts && document.fonts.ready)
   document.fonts.ready.then(() => { layout(); needsRender = true; });
 
