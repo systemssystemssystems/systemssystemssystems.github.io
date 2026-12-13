@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>systemssystemssystems</title>
-<meta name="description" content="systemssystemssystems — a drifting field of pylons, lattices, and structures. the pieces migrate; the grid never ends.">
+<meta name="description" content="systemssystemssystems — the full set as an endless sheet. drag to drift.">
 <link rel="canonical" href="https://systemssystemssystems.faith/">
 <meta name="theme-color" content="#08080a">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="systemssystemssystems">
 <meta property="og:title" content="systemssystemssystems">
-<meta property="og:description" content="a drifting field of pylons, lattices, and structures.">
+<meta property="og:description" content="the full set as an endless sheet. drag to drift.">
 <meta property="og:url" content="https://systemssystemssystems.faith/">
 <meta property="og:image" content="https://systemssystemssystems.faith/images/1.2.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -23,35 +23,28 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
-
-<!-- our stylesheet -->
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
-<body>
+<body class="canvasbody gridlanding">
 
 <div class="grain" aria-hidden="true"></div>
 
 <div class="mark tl">systems systems systems</div>
-<div class="mark tr"><a href="grid.html">the grid &rarr;</a></div>
+<div class="mark tr"><a href="field.html">the field &rarr;</a></div>
 <div class="mark br"><a href="cutouts.html">collage &rarr;</a></div>
 <button class="mark bl" id="soundToggle" aria-pressed="false">sound on</button>
 
-<header class="intro">
+<!-- opening screen: centred title over a dimmed grid; fades on first interaction (grid.js) -->
+<header class="intro gridintro" id="gridintro" aria-hidden="true">
   <h1><span data-text="systems">systems</span><span data-text="systems">systems</span><span data-text="systems">systems</span></h1>
 </header>
 
-<main class="field" id="field"></main>
+<!-- the infinite sheet: filled and moved by grid.js -->
+<main class="gridcanvas" id="gridcanvas" aria-label="infinite grid — drag to move">
+  <div class="supergrid" id="supergrid"></div>
+</main>
 
-<div class="fin">end
-  <a href="grid.html">view as grid &rarr;</a>
-  <div class="transmissions">
-    <button type="button" class="transmissions-trigger">other transmissions</button>
-    <div class="transmissions-links">
-      <a href="https://www.tiktok.com/@jack.m0" target="_blank" rel="noopener">2.4GHz</a>
-      <a href="https://systemssystemssystems.substack.com" target="_blank" rel="noopener">198kHz</a>
-    </div>
-  </div>
-</div>
+<div class="hint" id="hint">drag to drift</div>
 
 <!-- lightbox -->
 <div class="box" id="box" role="dialog" aria-modal="true" aria-label="image viewer">
@@ -62,12 +55,10 @@
   <button class="close" id="close" aria-label="close image viewer">close ×</button>
 </div>
 
-<!-- works.js first (the image list), then the scripts that use it -->
 <script src="works.js"></script>
 <script src="images/thumbs/index.js"></script>
 <script src="assets/js/lightbox.js"></script>
-<script src="assets/js/field.js"></script>
+<script src="assets/js/grid.js"></script>
 <script src="assets/js/sound.js"></script>
-<script src="assets/js/transmissions.js"></script>
 </body>
 </html>

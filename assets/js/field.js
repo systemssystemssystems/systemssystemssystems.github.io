@@ -1,5 +1,5 @@
 /* ================================================================
-   THE FIELD (front page).
+   THE FIELD (field.html — the grid at index.html is the landing now).
    The image list lives in works.js — edit it there, not here.
 
    Layout: every host piece owns one vertical band of the field

@@ -352,6 +352,20 @@ body.canvasbody{
 }
 .gridblock{ position:absolute; }
 
+/* ---- grid opening screen ----
+   The stacked title sits centred over the sheet; the sheet itself
+   starts dimmed. The first drag / wheel / touch / key (grid.js adds
+   .intro-done) dissolves the title and lifts the tiles to full. */
+.gridintro{
+  position:fixed; inset:0; height:auto;
+  z-index:35;
+  pointer-events:none;               /* the grid stays grabbable underneath */
+  transition:opacity 1.2s ease;
+}
+body.gridlanding .supergrid{ opacity:.16; transition:opacity 1.8s ease; }
+body.gridlanding.intro-done .supergrid{ opacity:1; }
+body.gridlanding.intro-done .gridintro{ opacity:0; }
+
 /* the one-time invitation */
 .hint{
   position:fixed; left:50%;
@@ -364,8 +378,10 @@ body.canvasbody{
   pointer-events:none;
 }
 .hint.gone{ opacity:0; }
-.grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:26px; }
-@media (max-width:1100px){ .grid{ grid-template-columns:repeat(3, 1fr); } }
+/* column counts are set live by grid.js (layout); these are the
+   static fallbacks and match it: 6 desktop / 4 mid / 3 phone */
+.grid{ display:grid; grid-template-columns:repeat(6, 1fr); gap:26px; }
+@media (max-width:1100px){ .grid{ grid-template-columns:repeat(4, 1fr); } }
 
 .tile{ cursor:pointer; }
 .tile img{
@@ -397,6 +413,8 @@ body.canvasbody{
   .piece{ transform:none !important; transition:none; }
   .piece img{ animation:none; opacity:1; }
   .piece::after{ animation:none; opacity:0 !important; }
+  /* grid landing: keep the dim static and dismiss instantly — no fades */
+  body.gridlanding .supergrid, .gridintro{ transition:none; }
 }
 
 /* ================================================================
@@ -434,8 +452,8 @@ body.canvasbody{
      dark detail anyway */
   .piece img{ box-shadow:0 14px 36px rgba(0,0,0,.6); }
 
-  /* grid page: two columns on phones */
-  .grid{ grid-template-columns:repeat(2, 1fr); gap:14px; }
+  /* grid page: three columns on phones (more works in view) */
+  .grid{ grid-template-columns:repeat(3, 1fr); gap:14px; }
 }
 
 /* ================================================================

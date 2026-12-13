@@ -12,16 +12,18 @@ plain HTML, CSS, and JavaScript. no framework, no build step, no dependencies.
 
 ## the three rooms
 
-- **the field** (`index.html`) — every piece scattered across a long, slow scroll. Each one
+- **the field** (`field.html`) — every piece scattered across a long, slow scroll. Each one
   dissolves and reappears somewhere new on its own clock, hums between opacities, and fizzes with
   static as the cursor approaches. Scroll parallax drifts them at different speeds — and scrolling
   itself is deliberately heavier than a normal page: wheel and touch are damped and speed-capped so
   the works drift past rather than fly (keyboard and scrollbar stay native; `prefers-reduced-motion`
   gets an ordinary page). Click any piece for the full-resolution lightbox.
-- **the grid** (`grid.html`) — the full set in strict rows and columns, repeating endlessly in every
-  direction. Drag, flick, or scroll-wheel to pan; space wraps invisibly on both axes (the sheet is a
-  3×3 patchwork of identical copies and the camera teleports by exactly one copy whenever it crosses
-  one). On a keyboard, `Tab` walks the tiles and the sheet pans to follow.
+- **the grid** (`index.html` — the landing page) — the full set in strict rows and columns, repeating
+  endlessly in every direction. It opens on a centred "systems" title over a dimmed sheet; the first
+  drag / wheel / touch / key dissolves the title and brings the tiles up to full. Drag, flick, or
+  scroll-wheel to pan; space wraps invisibly on both axes (the sheet is a 3×3 patchwork of identical
+  copies and the camera teleports by exactly one copy whenever it crosses one). On a keyboard, `Tab`
+  walks the tiles and the sheet pans to follow. (`grid.html` still works — it redirects here.)
 - **the cutouts** (`cutouts.html`) — a compositor, not a gallery. It samples a handful of the
   transparent-background works and layers them over the dark ground at a violent range of scales;
   every reload deals a new composition, so it reads the same with 30 cutouts as with 300. Controls
@@ -41,7 +43,7 @@ Motion, static, and migration all stand down when the visitor has `prefers-reduc
 | file | what it is |
 |---|---|
 | `works.js` | **the manifest — the only file that changes day-to-day.** One entry per artwork, newest at the top. Kept at the root on purpose: it's content, not code. Optional `cutout` / `invert` flags mark a work for the cutouts page. |
-| `index.html`, `grid.html`, `cutouts.html`, `404.html` | the pages (Pages requires these at the root) |
+| `index.html` (grid / landing), `field.html`, `cutouts.html`, `404.html` | the pages (Pages requires these at the root); `grid.html` is a redirect to `/` for old links |
 | `assets/js/field.js` | the field: banded placement, responsive sizing, migration, parallax, cursor static |
 | `assets/js/grid.js` | the grid: the 3×3 wrap trick, drag/flick/wheel camera, keyboard pan |
 | `assets/js/cutouts.js` | the cutouts compositor: sampling, blend/scale/motion, pin, PNG export, page invert |

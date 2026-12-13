@@ -41,11 +41,12 @@ function buildBlock(tabbable){
     if(tabbable) fig.addEventListener('focus', () => revealTile(fig));
     g.appendChild(fig);
   });
-  /* padding tiles: up to 3 repeats of the newest works, shown as
-     needed (in layout) so the final row is always full at any
+  /* padding tiles: up to COLS-1 repeats of the newest works, shown
+     as needed (in layout) so the final row is always full at any
      column count. They're real, clickable duplicates — on an
-     endlessly repeating sheet, a repeat is native behaviour. */
-  for(let p = 0; p < 3; p++){
+     endlessly repeating sheet, a repeat is native behaviour. The
+     widest layout is 6 columns, so 5 padtiles always suffice. */
+  for(let p = 0; p < 5; p++){
     const fig = buildFigure(WORKS[p], p, 'tile padtile');
     fig.tabIndex = -1;
     fig.setAttribute('aria-hidden', 'true');
@@ -83,7 +84,7 @@ function revealTile(fig){
 /* size the cells so one block spans exactly the viewport width,
    with uniform gaps everywhere — including across the wrap seam */
 function layout(){
-  COLS = innerWidth <= 640 ? 2 : (innerWidth <= 1100 ? 3 : 4);
+  COLS = innerWidth <= 640 ? 3 : (innerWidth <= 1100 ? 4 : 6);
   GAP = innerWidth <= 640 ? 14 : 26;
   /* show just enough padding tiles to complete the last row */
   const need = (COLS - (WORKS.length % COLS)) % COLS;
@@ -147,7 +148,17 @@ function loop(){
 
 /* ---- input: drag / flick / wheel ---- */
 const hint = document.getElementById('hint');
-function hideHint(){ if(hint) hint.classList.add('gone'); }
+const gridintro = document.getElementById('gridintro');
+let introGone = !gridintro;
+/* the opening title dissolves — and the dimmed tiles rise to full —
+   the moment the visitor first reaches into the sheet (drag, wheel,
+   touch, or a key) */
+function dismissIntro(){
+  if(introGone) return;
+  introGone = true;
+  document.body.classList.add('intro-done');
+}
+function hideHint(){ if(hint) hint.classList.add('gone'); dismissIntro(); }
 
 const pointers = new Map();
 let prevMid = null, prevDist = 0;
@@ -223,6 +234,8 @@ window.addEventListener('wheel', e => {
   }
 }, { passive:false });
 
+window.addEventListener('keydown', dismissIntro);
+
 window.addEventListener('resize', () => { layout(); needsRender = true; });
 /* re-measure once everything has arrived — a late font swap changes
    caption height, and a stale PH would show at the wrap seam */
@@ -234,5 +247,10 @@ if(document.fonts && document.fonts.ready)
 
 /* go */
 layout();
+/* open on a block's interior top-left (newest works first), not on a
+   seam — so the padding tiles that complete the last row never show in
+   the opening view, and nothing repeats until you pan to the bottom */
+camX = innerWidth / 2;
+camY = innerHeight / 2;
 render();
 loop();

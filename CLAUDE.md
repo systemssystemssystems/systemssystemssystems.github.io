@@ -147,10 +147,24 @@ mid-2026, then restructured by a collaborator's PR). These are settled judgement
 accidents or oversights — don't "improve" them away without the artist asking.
 
 ### The two pages are deliberate opposites
-The **field** (`index.html`) is chaos: scattered sizes, overlaps, pieces that migrate every
-10–18s, out-of-phase opacity "humming". The **grid** (`grid.html`) is order: uniform tiles on
+The **field** (`field.html`) is chaos: scattered sizes, overlaps, pieces that migrate every
+10–18s, out-of-phase opacity "humming". The **grid** (`index.html`) is order: uniform tiles on
 an infinite draggable 2D sheet. Same works, two infinities. Don't let features from one leak
 into the other (e.g. the grid intentionally has no hum or migrations — it's the calm page).
+
+### The grid is the landing page (Dec 2026)
+`index.html` is the **grid** — it's what opens at the domain root. The field moved to
+`field.html`; `grid.html` is now a thin redirect to `/` (keeps old shared links alive). The
+grid opens on an **intro**: the stacked "systems" title centred over a dimmed sheet, which
+dissolves (title fades, tiles rise to full) on the first drag / wheel / touch / key — see
+`.gridintro` / `body.gridlanding` in the CSS and `dismissIntro()` in `grid.js`. The opening
+camera is offset to a block's interior top-left (`camX/​camY = innerWidth/innerHeight / 2`) so
+the padding-tile repeats at the block seam never show in the first view. Default columns were
+widened for a more zoomed-out first look with more works visible and no on-screen repeats:
+**6 desktop / 4 mid / 3 phone** (was 4/3/2) — set in `grid.js` `layout()`, mirrored in the CSS
+`.grid` fallbacks. One block still spans exactly the viewport width at scale 1, so a single
+block fills the screen with no repeats; repeats only appear if the visitor pinch-zooms out past
+one block (inherent to an infinite sheet) or pans to the bottom seam (≤ COLS-1 padding tiles).
 
 ### Things that were tried and rejected
 - **Tilted/rotated pieces** on the field — rejected; everything sits square.
