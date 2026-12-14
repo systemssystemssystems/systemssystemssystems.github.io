@@ -226,7 +226,7 @@
   // Direct manipulation of pieces:
   //   tap        = pin/unpin
   //   drag       = move (when the piece isn't being animated: still mode, or pinned)
-  //   wheel      = resize (desktop)
+  //   wheel / trackpad pinch = resize (desktop; a pinch resizes the selection)
   //   two-finger = resize (pinch, mobile)
   //   drop on bin = remove
   var bin = document.getElementById('cutbin');
@@ -312,28 +312,54 @@
   stage.addEventListener('pointerup', endPointer);
   stage.addEventListener('pointercancel', endPointer);
 
-  // desktop resize. Lock onto the piece you started on and keep resizing it
-  // during a continuous scroll — otherwise, as the piece grows, the content
-  // under the cursor shifts to a transparent spot and the wheel stops biting.
+  // desktop resize via wheel / trackpad pinch. Chrome & Firefox report a
+  // trackpad pinch as a wheel event with ctrlKey set; when a piece is selected
+  // we resize *that* piece, so the pinch works wherever the cursor is (it needn't
+  // sit on an opaque pixel). A plain wheel keeps resizing whatever's under the
+  // cursor, locked onto the piece you started on so a growing piece can't slip away.
   var wheelTarget = null, wheelTimer = null;
   stage.addEventListener('wheel', function (e) {
     e.preventDefault();   // always — stops a trackpad pinch zooming the page over the canvas
+    var pinchGesture = e.ctrlKey;            // a trackpad pinch, not a plain scroll
     var fresh = !wheelTarget;
-    var p = (wheelTarget && pieces.indexOf(wheelTarget) >= 0) ? wheelTarget : hitPiece(e.clientX, e.clientY);
-    if (!p || !draggable(p)) return;
+    var p = (pinchGesture && active) ? active
+          : (wheelTarget && pieces.indexOf(wheelTarget) >= 0) ? wheelTarget
+          : hitPiece(e.clientX, e.clientY);
+    // the selection is always resizable (same as its slider); a piece merely
+    // under the cursor must be draggable (still / pinned) to be touched
+    if (!p || (p !== active && !draggable(p))) return;
     if (fresh) pushUndo();   // one undo step per continuous wheel-resize
     wheelTarget = p;
     clearTimeout(wheelTimer);
     wheelTimer = setTimeout(function () { wheelTarget = null; }, 260);
-    // proportional to scroll amount: smooth on a trackpad, still reaches the
-    // extremes (0.03x speck .. 18x fills-the-screen) with a good spin of the wheel
-    resizeTo(p, p.s * Math.exp(-e.deltaY * 0.0015));
+    // proportional to the gesture: a pinch sends small deltas, so it needs a
+    // bigger factor than a mouse wheel to feel responsive. Both still reach the
+    // extremes (0.03x speck .. 18x fills-the-screen).
+    resizeTo(p, p.s * Math.exp(-e.deltaY * (pinchGesture ? 0.02 : 0.0015)));
     if (active === p) syncSize();
   }, { passive: false });
 
-  // ---- selection: a slider is the dependable resize on web (a trackpad pinch
-  // otherwise zooms the page, not the piece). Click a piece to select it; the
-  // 'size' row + lock + remove act on the selection. ----
+  // Safari reports a trackpad pinch as gesture* events (not a ctrl-wheel), so
+  // handle those too: resize the selected piece (or the one under the cursor).
+  var gTarget = null, gS0 = 1;
+  stage.addEventListener('gesturestart', function (e) {
+    e.preventDefault();
+    gTarget = active || hitPiece(e.clientX, e.clientY);
+    if (!gTarget || (gTarget !== active && !draggable(gTarget))) { gTarget = null; return; }
+    gS0 = gTarget.s;
+    pushUndo();   // one undo step per pinch
+  }, { passive: false });
+  stage.addEventListener('gesturechange', function (e) {
+    e.preventDefault();
+    if (!gTarget || pieces.indexOf(gTarget) < 0) return;
+    resizeTo(gTarget, gS0 * e.scale);        // e.scale is cumulative from gesturestart (1 = no change)
+    if (active === gTarget) syncSize();
+  }, { passive: false });
+  stage.addEventListener('gestureend', function (e) { e.preventDefault(); gTarget = null; }, { passive: false });
+
+  // ---- selection: click a piece to select it; the 'size' row + lock + remove
+  // act on the selection. The slider is the most dependable resize on web, with
+  // trackpad pinch and the wheel as alternatives (all kept in sync). ----
   var editRows = document.querySelectorAll('.cedit');
   var sizeEl = document.getElementById('cutsize');
   var rotEl = document.getElementById('cutrot');

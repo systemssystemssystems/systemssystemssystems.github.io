@@ -79,8 +79,10 @@ and `images/cutouts/`.
   piece is locked): **click a piece to select it** (bright halo + `size / rotate / motion lock / remove`
   rows appear in the panel, just above the actions row; `active` piece). The selected piece **drags from
   anywhere inside it, even a transparent area** (a trackpad misses opaque-only hit-tests too easily).
-  Resize via the **size slider** (0.03×–18×, log) — the dependable path on a trackpad; wheel also resizes
-  (desktop, proportional + locks onto the started piece) and two-finger **pinch** on mobile. **rotate
+  Resize via the **size slider** (0.03×–18×, log), a **trackpad pinch** (resizes the *selected* piece —
+  a ctrl-wheel on Chrome/Firefox, `gesture*` events on Safari, both handled in `cutouts.js`; sensitivity
+  is the `0.02` factor in the wheel handler), the **wheel** (desktop, proportional + locks onto the piece
+  under the cursor), or two-finger **pinch** on mobile — all kept in sync with the slider. **rotate
   slider** sets `p.rot` (0–360). **duplicate** copies the piece (same cutout/size/rotation/colour, offset
   a touch, then selected — each piece stores `p.cut`). **invert** (in the edit rows) flips just that piece's
   colour via `p.inv` / `p.baseFilter`, separate from the page-level invert. **motion lock** = pin (survives
