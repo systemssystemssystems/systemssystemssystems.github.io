@@ -227,7 +227,7 @@
   //   tap        = pin/unpin
   //   drag       = move (when the piece isn't being animated: still mode, or pinned)
   //   wheel / trackpad pinch = resize (desktop; a pinch resizes the selection)
-  //   two-finger = resize (pinch, mobile)
+  //   two-finger = resize (pinch) + rotate (twist), mobile
   //   drop on bin = remove
   var bin = document.getElementById('cutbin');
   function draggable(p) { return state.motion === 'still' || p.pinned; }
@@ -245,6 +245,7 @@
 
   var ptrs = {}, grab = null, pinch = null;
   function pdist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function pangle(a, b) { return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; }
 
   stage.addEventListener('pointerdown', function (e) {
     ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -269,7 +270,13 @@
         setActive(null);                       // pressed empty canvas → deselect
       }
     } else if (ids.length === 2 && grab && draggable(grab.p)) {
-      pinch = { p: grab.p, d0: pdist(ptrs[ids[0]], ptrs[ids[1]]) || 1, s0: grab.p.s };
+      // two fingers = pinch to resize AND twist to rotate, together (one finger still moves)
+      if (!grab.undone) { pushUndo(); grab.undone = true; }   // one undo step for the whole gesture
+      pinch = {
+        p: grab.p,
+        d0: pdist(ptrs[ids[0]], ptrs[ids[1]]) || 1, s0: grab.p.s,
+        a0: pangle(ptrs[ids[0]], ptrs[ids[1]]), r0: grab.p.rot
+      };
       grab.moved = true;
       try { stage.setPointerCapture(e.pointerId); } catch (err) {}
     }
@@ -279,13 +286,18 @@
     ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
     if (pinch) {
       var ids = Object.keys(ptrs);
-      if (ids.length >= 2) { resizeTo(pinch.p, pinch.s0 * (pdist(ptrs[ids[0]], ptrs[ids[1]]) / pinch.d0)); if (active === pinch.p) syncSize(); }
+      if (ids.length >= 2) {
+        // twist both fingers to rotate; set rot first, then resizeTo (it calls place())
+        pinch.p.rot = (((pinch.r0 + (pangle(ptrs[ids[0]], ptrs[ids[1]]) - pinch.a0)) % 360) + 360) % 360;
+        resizeTo(pinch.p, pinch.s0 * (pdist(ptrs[ids[0]], ptrs[ids[1]]) / pinch.d0));
+        if (active === pinch.p) { syncSize(); syncRot(); }
+      }
       return;
     }
     if (!grab) return;
     if (!grab.moved && (Math.abs(e.clientX - grab.x0) > 5 || Math.abs(e.clientY - grab.y0) > 5)) {
       grab.moved = true;
-      if (draggable(grab.p)) { pushUndo(); grab.p.z = ++zTop; grab.p.el.style.zIndex = zTop; }  // snapshot pre-move, then lift to front
+      if (draggable(grab.p)) { pushUndo(); grab.undone = true; grab.p.z = ++zTop; grab.p.el.style.zIndex = zTop; }  // snapshot pre-move, then lift to front
     }
     if (grab.moved && draggable(grab.p)) {
       grab.p.x = e.clientX - grab.ox; grab.p.y = e.clientY - grab.oy; place(grab.p);

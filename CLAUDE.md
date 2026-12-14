@@ -83,7 +83,8 @@ and `images/cutouts/`.
   a ctrl-wheel on Chrome/Firefox, `gesture*` events on Safari, both handled in `cutouts.js`; sensitivity
   is the `0.02` factor in the wheel handler), the **wheel** (desktop, proportional + locks onto the piece
   under the cursor), or two-finger **pinch** on mobile — all kept in sync with the slider. **rotate
-  slider** sets `p.rot` (0–360). **duplicate** copies the piece (same cutout/size/rotation/colour, offset
+  slider** sets `p.rot` (0–360); on mobile a **two-finger twist** rotates the selected piece
+  (riding on the same gesture as the pinch-resize — resize by distance, rotate by angle). **duplicate** copies the piece (same cutout/size/rotation/colour, offset
   a touch, then selected — each piece stores `p.cut`). **invert** (in the edit rows) flips just that piece's
   colour via `p.inv` / `p.baseFilter`, separate from the page-level invert. **motion lock** = pin (survives
   motion, frozen); **remove** or drag onto the top-centre **bin** deletes. The browser's own pinch-zoom / gesture
