@@ -317,7 +317,7 @@ body.flow .piece figcaption{ display:none; }
 .nav:hover, .nav:focus-visible{ opacity:1; color:var(--hot); }
 
 
-/* ---- sound toggle (bottom-left corner) ---- */
+/* ---- sound toggle (bottom-left on field/cutouts, bottom-right on the grid) ---- */
 button.mark{
   font-family:'IBM Plex Mono', monospace;
   font-size:11px; letter-spacing:.18em;
@@ -327,7 +327,7 @@ button.mark{
 }
 button.mark:hover{ color:var(--hot); }
 .mark.bl{ bottom:16px; left:22px; top:auto; }
-.mark.bl.playing::before{
+.mark.playing::before{
   content:'\25CF  ';
   color:var(--hot);
   animation:soundpulse 4s ease-in-out infinite;
@@ -494,6 +494,11 @@ body.gridlanding.intro-done .gridintro{ opacity:0; }
     bottom:calc(14px + env(safe-area-inset-bottom));
   }
   .cutoutbody .mark.br{ left:auto; right:22px; }
+
+  /* the grid puts its field link bottom-left and the sound toggle bottom-right;
+     keep those corners on phones too (don't apply the generic bl/br swap above) */
+  .canvasbody .mark.bl{ left:22px; right:auto; }
+  .canvasbody .mark.br{ left:auto; right:22px; bottom:calc(14px + env(safe-area-inset-bottom)); }
 
   /* the title tower, sized for phones */
   .intro h1{
