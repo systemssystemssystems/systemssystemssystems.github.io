@@ -1,223 +1,198 @@
 /* ================================================================
-   THE FIELD (field.html — the grid at index.html is the landing now).
-   The image list lives in works.js — edit it there, not here.
+   THE FIELD — a scrollless, flowing window (field.html).
 
-   Layout: every host piece owns one vertical band of the field
-   (newest work = top band), and placement — including every later
-   migration — jitters inside that band. Even density by
-   construction: no voids, no pile-ups. Nested pairs travel
-   together. Sizes are rolled in vw but clamped in px per device
-   tier, so pieces never collapse on small windows or balloon on
-   ultrawides; width changes re-tier and re-place the field after a
-   short debounce.
+   A fixed full-screen window. Big pieces surface, linger, and
+   dissolve on their own; you only watch and click one open. No
+   scroll, no dragging — reception, not authorship (dragging and
+   arranging is the collage's job; this is the window you sit at).
 
-   Tuning:
-     FADE              — dissolve length (ms), matches the CSS 3.4s
-     9000 + ...*9000   — time between migrations per piece (ms)
-     SIZES             — per-tier size/density table below
+   The "flow" is the turnover: a steady population of pieces, one
+   fading out and another surfacing somewhere else every second or
+   so — always something moving, never a stampede. Hovering a piece
+   holds it (so one you like doesn't vanish under the cursor).
+
+   Reuses .piece styling from site.css. Tuning lives in TIERS
+   (how many on screen + size range) and the rnd() lifetimes below.
    ================================================================ */
+(function(){
+  const field = document.getElementById('field');
+  if(!field) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pointerFine = matchMedia('(hover:hover) and (pointer:fine)').matches;
 
-const FADE = 3400;
+  const FADE_MS = 2200;   /* must match the opacity transition on body.flow .piece in site.css */
 
-function mulberry32(seed){
-  return function(){
-    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-const seeded = mulberry32(20260713);
+  /* per-tier: how many pieces live on screen at once, their width
+     range in px (field art is shown big — bigger than the grid, and
+     a wide range so some surface large and some small), and the
+     coarse zone grid [cols, rows] placement spreads them across. */
+  const TIERS = [
+    { max:  640, count: 3, w:[140, 300], zones:[2, 2] },   /* phone  */
+    { max: 1024, count: 5, w:[180, 440], zones:[3, 2] },   /* tablet */
+    { max: 1e9,  count: 7, w:[240, 600], zones:[3, 3] },   /* desktop+ */
+  ];
+  let T = TIERS.find(t => innerWidth <= t.max);
 
-const field = document.getElementById('field');
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const active = new Set();   /* { el, cx, cy, w, h, hovered, timer } */
+  const rnd = (a, b) => a + Math.random() * (b - a);
 
-/* ---- responsive sizing ----
-   host/child are [base, spread] in vw; the px pairs are hard
-   floors/ceilings after conversion. step is the vertical rhythm
-   (vh of field per host) — smaller = denser. */
-const SIZES = [
-  { max:  640, host:[58, 34], hostPx:[150, 900], child:[22, 12], childPx:[ 80, 420], step: 30 },  /* phones */
-  { max: 1024, host:[36, 28], hostPx:[240, 720], child:[13, 11], childPx:[140, 400], step: 33 },  /* tablets */
-  { max: 1e9,  host:[24, 30], hostPx:[300, 960], child:[ 9, 10], childPx:[170, 440], step: 36 },  /* desktop+ */
-];
-let T = SIZES.find(t => innerWidth <= t.max);
-
-const pieces = [];
-const hosts = [];
-
-let lastHost = null;
-
-const hostCount = WORKS.length - Math.floor(WORKS.length / 3);
-let fieldVh = 0;
-function sizeField(){
-  T = SIZES.find(t => innerWidth <= t.max);
-  fieldVh = hostCount * T.step + 45;
-  field.style.height = fieldVh + 'vh';
-}
-
-/* roll a vw size, then clamp it in px against the live viewport */
-function rollVw([base, spread], [minPx, maxPx], R){
-  const vw = base + R() * spread;
-  return Math.max(minPx / innerWidth * 100, Math.min(vw, maxPx / innerWidth * 100));
-}
-
-function place(h, R){
-  h.w = rollVw(T.host, T.hostPx, R);
-  /* the host's band: its slice of the field, with enough jitter to
-     blur the seams but never enough to open a void */
-  const band = (fieldVh - 60) / hosts.length;
-  h.y = 8 + (h.band + 0.5) * band + (R() - 0.5) * band * .9;
-  h.x = 2 + R() * Math.max(92 - h.w, 2);
-  h.z = Math.floor(R() * 20);
-  apply(h.fig, h);
-  if(h.child){
-    const c = h.child;
-    c.w = rollVw(T.child, T.childPx, R);
-    c.x = h.x + R() * Math.max(h.w - c.w, 3);
-    c.y = h.y + 8 + R() * 14;
-    c.z = h.z + 5;
-    apply(c.fig, c);
-  }
-}
-function apply(fig, o){
-  fig.style.width = o.w + 'vw';
-  fig.style.left  = o.x + 'vw';
-  fig.style.top   = o.y + 'vh';
-  fig.style.zIndex = o.z;
-}
-
-WORKS.forEach((work, i) => {
-  const fig = buildFigure(work, i, 'piece');
-
-  fig.style.setProperty('--humDur', (4 + seeded()*5).toFixed(2) + 's');
-  fig.style.setProperty('--humDelay', (-seeded()*8).toFixed(2) + 's');
-
-  fig.addEventListener('click', () => Lightbox.open(i));
-  fig.addEventListener('keydown', e => { if(e.key === 'Enter') Lightbox.open(i); });
-  field.appendChild(fig);
-  pieces.push(fig);
-
-  const isSmall = (i % 3 === 2) && lastHost;
-  if(isSmall){
-    lastHost.child = { fig };
-    fig.dataset.drift = lastHost.drift;
-  } else {
-    const h = {
-      fig,
-      band: hosts.length,          /* fixed slice of the field, newest at the top */
-      drift: reduced ? 0 : (seeded()*0.14 - 0.04),
-      child: null
-    };
-    fig.dataset.drift = h.drift;
-    hosts.push(h);
-    lastHost = h;
-  }
-});
-
-sizeField();
-hosts.forEach(h => place(h, seeded));
-
-/* real resizes re-tier and re-place everything (debounced); pure
-   height changes are ignored — that's just a phone's browser bar */
-let lastW = innerWidth, resizeTimer;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    if(innerWidth === lastW) return;
-    lastW = innerWidth;
-    sizeField();
-    hosts.forEach(h => place(h, Math.random));
-  }, 350);
-});
-
-function drift(){
-  const sy = window.scrollY;
-  for(const p of pieces){
-    p.style.transform = `translateY(${-sy * p.dataset.drift}px)`;
-  }
-}
-drift();
-if(!reduced) window.addEventListener('scroll', () => requestAnimationFrame(drift), { passive:true });
-
-function migrate(h){
-  const wait = 9000 + Math.random()*9000;
-  setTimeout(() => {
-    h.fig.classList.add('moving');
-    if(h.child) h.child.fig.classList.add('moving');
-    setTimeout(() => {
-      place(h, Math.random);
-      h.fig.classList.remove('moving');
-      if(h.child) h.child.fig.classList.remove('moving');
-      migrate(h);
-    }, FADE + 150);
-  }, wait);
-}
-if(!reduced) hosts.forEach(migrate);
-
-/* ================================================================
-   REACTIVITY (desktop pointers only; skipped on touch screens and
-   for reduced motion, so nothing breaks elsewhere)
-
-   1. Edge static: each piece's --staticAmt rises as the cursor
-      nears it, fizzing its edges with noise.
-   2. Linger: hover a piece for half a second and it's marked
-      .linger (faster flutter) and, if the sound is on, the hum
-      itself quickens via window.__hum.
-   ================================================================ */
-const pointerFine = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
-
-if(pointerFine && !reduced){
-  /* --- 1. edge static, driven by cursor proximity --- */
-  const RANGE = 260;      /* px — how far the fizz reaches */
-  const MAXSTATIC = .5;   /* peak overlay opacity at touch */
-  let mx = -9e4, my = -9e4, queued = false;
-
-  function updateStatic(){
-    queued = false;
-    /* phase 1: read every rect first; phase 2: write every style.
-       Interleaving reads and writes forces the browser to re-run
-       layout once per piece per frame — batched, it runs once. */
-    const vh = innerHeight;
-    const amts = new Array(pieces.length);
-    for(let i = 0; i < pieces.length; i++){
-      const r = pieces[i].getBoundingClientRect();
-      if(r.bottom < -100 || r.top > vh + 100){
-        amts[i] = '0';
-        continue;
-      }
-      const dx = Math.max(r.left - mx, 0, mx - r.right);
-      const dy = Math.max(r.top - my, 0, my - r.bottom);
-      const amt = Math.max(0, 1 - Math.hypot(dx, dy) / RANGE) * MAXSTATIC;
-      amts[i] = amt.toFixed(3);
-    }
-    for(let i = 0; i < pieces.length; i++){
-      const p = pieces[i];
-      if(p.dataset.amt !== amts[i]){           /* skip unchanged writes */
-        p.dataset.amt = amts[i];
-        p.style.setProperty('--staticAmt', amts[i]);
-      }
+  /* shuffled queue so every work surfaces before any repeats (serendipity) */
+  let queue = [], lastShown = -1;
+  function refill(){
+    queue = WORKS.map((_, i) => i);
+    for(let i = queue.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [queue[i], queue[j]] = [queue[j], queue[i]];
     }
   }
-  function queue(){ if(!queued){ queued = true; requestAnimationFrame(updateStatic); } }
-  window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; queue(); }, { passive:true });
-  window.addEventListener('scroll', queue, { passive:true });
+  function nextWork(){
+    if(!queue.length) refill();
+    let idx = queue.pop();
+    if(idx === lastShown && queue.length){ queue.unshift(idx); idx = queue.pop(); }
+    lastShown = idx;
+    return idx;
+  }
 
-  /* --- 2. linger detection --- */
-  pieces.forEach(fig => {
-    let timer;
-    fig.addEventListener('mouseenter', () => {
-      timer = setTimeout(() => {
-        fig.classList.add('linger');
-        if(window.__hum) window.__hum.excite(true);
-      }, 500);
-    });
-    fig.addEventListener('mouseleave', () => {
-      clearTimeout(timer);
-      fig.classList.remove('linger');
-      if(window.__hum) window.__hum.excite(false);
-    });
+  /* place into the emptiest zone, so coverage stays even across the
+     screen instead of piling up in the middle — but the spot inside
+     the zone is random, so it never reads as a grid */
+  function choosePos(w, h){
+    const pad = 12;
+    const [ZC, ZR] = T.zones;
+    const occ = new Array(ZC * ZR).fill(0);
+    for(const p of active){
+      const zc = Math.min(ZC - 1, Math.max(0, Math.floor(p.cx / innerWidth  * ZC)));
+      const zr = Math.min(ZR - 1, Math.max(0, Math.floor(p.cy / innerHeight * ZR)));
+      occ[zr * ZC + zc]++;
+    }
+    const least = Math.min(...occ);
+    const open = [];
+    for(let z = 0; z < occ.length; z++) if(occ[z] === least) open.push(z);
+    const z = open[Math.floor(Math.random() * open.length)];
+    const zc = z % ZC, zr = Math.floor(z / ZC);
+    const zw = innerWidth / ZC, zh = innerHeight / ZR;
+    const cx0 = (zc + Math.random()) * zw;   /* a random point within the chosen zone */
+    const cy0 = (zr + Math.random()) * zh;
+    let x = cx0 - w / 2, y = cy0 - h / 2;
+    x = Math.max(pad, Math.min(x, innerWidth  - w - pad));
+    y = Math.max(pad, Math.min(y, innerHeight - h - pad));
+    return { x, y, cx: x + w / 2, cy: y + h / 2 };
+  }
+
+  function spawn(immortal){
+    const i = nextWork();
+    const fig = buildFigure(WORKS[i], i, 'piece');
+    fig.style.setProperty('--humDur', rnd(4, 9).toFixed(2) + 's');
+    fig.style.setProperty('--humDelay', (-rnd(0, 8)).toFixed(2) + 's');
+
+    let w = Math.round(rnd(T.w[0], T.w[1]));
+    if(Math.random() < 0.16) w = Math.round(w * rnd(1.25, 1.6));   /* an occasional feature-size piece */
+    const wCap = Math.min(innerWidth * 0.66, innerHeight * 0.72 / 1.2);
+    w = Math.max(T.w[0], Math.min(w, Math.round(wCap)));           /* never let it overflow the screen */
+    const h = w * 1.2;                      /* conservative estimate so tall pieces don't hang off */
+    const pos = choosePos(w, h);
+    fig.style.width  = w + 'px';
+    fig.style.left   = pos.x + 'px';
+    fig.style.top    = pos.y + 'px';
+    fig.style.zIndex = Math.floor(rnd(1, 20));
+
+    fig.addEventListener('click', () => Lightbox.open(i));
+    fig.addEventListener('keydown', e => { if(e.key === 'Enter') Lightbox.open(i); });
+
+    const rec = { el: fig, cx: pos.cx, cy: pos.cy, w, h, hovered: false, timer: null };
+
+    if(!reduced){
+      let lingerTimer;
+      fig.addEventListener('mouseenter', () => {
+        rec.hovered = true;
+        clearTimeout(rec.timer);                 /* hold: don't let it fade while hovered */
+        lingerTimer = setTimeout(() => {
+          fig.classList.add('linger');
+          if(window.__hum) window.__hum.excite(true);
+        }, 500);
+      });
+      fig.addEventListener('mouseleave', () => {
+        rec.hovered = false;
+        clearTimeout(lingerTimer);
+        fig.classList.remove('linger');
+        if(window.__hum) window.__hum.excite(false);
+        scheduleDeath(rec, rnd(1600, 3200));     /* short grace after you leave */
+      });
+    }
+
+    if(!immortal) fig.classList.add('moving');  /* start invisible, then fade in */
+    field.appendChild(fig);
+    active.add(rec);
+
+    if(!immortal){
+      requestAnimationFrame(() => requestAnimationFrame(() => fig.classList.remove('moving')));
+      scheduleDeath(rec, rnd(6500, 12000));     /* visible lifetime before fade-out */
+    }
+    return rec;
+  }
+
+  function scheduleDeath(rec, ms){
+    clearTimeout(rec.timer);
+    rec.timer = setTimeout(() => {
+      if(rec.hovered){ scheduleDeath(rec, 1500); return; }   /* never vanish under the cursor */
+      rec.el.classList.add('moving');                        /* fade out */
+      setTimeout(() => {
+        rec.el.remove();
+        active.delete(rec);
+        setTimeout(() => spawn(false), rnd(250, 1100));      /* keep the population flowing */
+      }, FADE_MS);
+    }, ms);
+  }
+
+  function clearAll(){
+    for(const p of active){ clearTimeout(p.timer); p.el.remove(); }
+    active.clear();
+  }
+
+  function start(){
+    if(reduced){
+      for(let k = 0; k < T.count + 2; k++) spawn(true);     /* static arrangement, no flow */
+      return;
+    }
+    for(let k = 0; k < T.count; k++){
+      setTimeout(() => spawn(false), k * 380 + rnd(0, 300)); /* fill in over the first couple seconds */
+    }
+  }
+
+  /* real width changes re-tier and rebuild; pure height changes
+     (a phone's address bar) are ignored */
+  let lastW = innerWidth, resizeTimer;
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if(innerWidth === lastW) return;
+      lastW = innerWidth;
+      T = TIERS.find(t => innerWidth <= t.max);
+      clearAll();
+      start();
+    }, 350);
   });
-}
 
-/* the lightbox itself lives in lightbox.js, shared with the grid page */
+  /* edge static: a fizz that rises as the cursor nears a piece
+     (desktop fine pointer only; the :hover brighten is pure CSS) */
+  if(pointerFine && !reduced){
+    const RANGE = 260, MAXSTATIC = 0.5;
+    let mx = -9e4, my = -9e4, queued = false;
+    function updateStatic(){
+      queued = false;
+      for(const p of active){
+        const r = p.el.getBoundingClientRect();
+        const dx = Math.max(r.left - mx, 0, mx - r.right);
+        const dy = Math.max(r.top - my, 0, my - r.bottom);
+        const amt = Math.max(0, 1 - Math.hypot(dx, dy) / RANGE) * MAXSTATIC;
+        p.el.style.setProperty('--staticAmt', amt.toFixed(3));
+      }
+    }
+    addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      if(!queued){ queued = true; requestAnimationFrame(updateStatic); }
+    }, { passive: true });
+  }
+
+  start();
+})();

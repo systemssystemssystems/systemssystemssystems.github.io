@@ -55,6 +55,9 @@ body{
 .mark.tl{ top:18px; left:22px; }
 .mark.tr{ top:18px; right:22px; text-align:right; }
 .mark.br{ bottom:16px; right:22px; top:auto; text-align:right; }
+.mark.bc{ bottom:16px; left:50%; transform:translateX(-50%); top:auto; text-align:center; }
+/* the field sits at the bottom edge, so its transmissions reveal upward */
+.mark.bc .transmissions-links{ top:auto; bottom:100%; margin:0 0 -8px; padding:0 14px 20px; }
 
 /* ---- opening screen ---- */
 .intro{
@@ -141,6 +144,17 @@ body{
 
 /* ---- the collage field ---- */
 .field{ position:relative; width:100%; }
+
+/* ---- the field is a scrollless, flowing window: a fixed full-screen
+   stage where pieces surface and dissolve (see assets/js/field.js).
+   body.flow scopes it so it can't touch the grid or cutouts pages. ---- */
+body.flow{ overflow:hidden; height:100vh; }
+body.flow .field{ position:fixed; inset:0; width:100vw; height:100vh; overflow:hidden; }
+/* a livelier-but-smooth fade than the old scrolling field's 3.4s */
+body.flow .piece{ transition:opacity 2.2s ease; }
+/* no titles or numbers on the field — details show only in the lightbox */
+body.flow .piece figcaption{ display:none; }
+@media (prefers-reduced-motion:reduce){ body.flow .piece{ transition:none; } }
 
 .piece{
   position:absolute;

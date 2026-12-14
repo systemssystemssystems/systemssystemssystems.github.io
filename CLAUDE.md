@@ -37,17 +37,24 @@ and `images/cutouts/`.
 - `assets/js/lightbox.js` — shared helpers (`esc`, `thumbFor`, `buildFigure`) + the lightbox
   singleton. Loaded on the **field and grid** pages **after** `works.js` and `images/thumbs/index.js`,
   **before** the page script. Both those page scripts depend on it (the cutouts page has no lightbox).
-- `assets/js/field.js` — the field. Initial placement is seeded (`mulberry32(20260713)`) so
-  everyone's first paint matches; migrations after that use `Math.random`. **Density and sizing
-  live in the `SIZES` table** (per-tier: phone ≤640, tablet ≤1024, desktop): sizes roll in vw,
-  clamp in px; each host owns a vertical *band* of the field so density stays even — placement and
-  every migration stay inside the band. Don't reintroduce uniform-random `y` (that's what caused
-  the blank-void bug). Real width changes re-tier and re-place (debounced, height-only resizes
-  ignored — that's a phone URL bar).
-- `assets/js/scroll.js` — the weighted scroll (field page only): wheel/touch damped by `GAIN`s and
-  speed-capped by `MAXV`, eased by `EASE`. **Not loaded by any page** — tried, then reverted in
-  favor of native scroll (see Design history below); kept in the tree in case it's revisited, but
-  currently dead code.
+- `assets/js/field.js` — the field: a **scrollless, flowing window** (the page carries `body.flow`).
+  A fixed full-screen stage holds a steady population of big pieces (per-tier `count` in `TIERS` —
+  7 desktop / 5 tablet / 3 phone). Each new piece lands in the emptiest cell of a coarse zone grid
+  (`TIERS[].zones`) so coverage stays even without reading as a grid, its width is rolled from a wide
+  px range (with an occasional larger "feature" piece) for big/small rhythm, then it holds a random
+  while and dissolves as a replacement fades up elsewhere — constant gentle turnover. A shuffled
+  queue cycles the whole set before repeating (serendipity). **Hovering a piece holds it** (cancels
+  its fade) so one you like doesn't vanish under the cursor; click opens the lightbox. No titles or
+  numbers on the field (hidden via CSS — they show only in the lightbox). Desktop fine-pointer only:
+  cursor-proximity edge static. `prefers-reduced-motion` gets a static arrangement, no flow. Width
+  changes re-tier and rebuild (debounced; height-only resizes ignored — that's a phone URL bar).
+  Tuning lives in `TIERS` and the `rnd()` lifetimes; the fade length must match `body.flow .piece`
+  in `site.css`. The old scrolling field (bands, `SIZES`, seeded first paint, migrations, parallax)
+  is gone — it's in git history if ever wanted.
+- `assets/js/scroll.js` — a weighted scroll: wheel/touch damped by `GAIN`s and speed-capped by
+  `MAXV`, eased by `EASE`. **Not loaded by any page** — tried, then reverted in favor of native
+  scroll (see Design history below), and now doubly moot since the field is scrollless. Dead code,
+  kept in the tree only in case it's ever revisited.
 - `assets/js/grid.js` — the infinite sheet: a 3×3 patchwork of identical blocks, camera wraps by
   one block period (`PW`/`PH`) invisibly. Only the center block's tiles are tabbable; focusing one
   pans the camera to it (`revealTile`). `layout()` must re-run whenever block height could change
@@ -55,8 +62,8 @@ and `images/cutouts/`.
 - `assets/js/sound.js` — WebAudio drone, built lazily on first "sound on". Phones get a re-voiced
   harmonic recipe (see `mobileAudio`).
 - `assets/js/transmissions.js` — field page only. Click-to-toggle fallback for the "other
-  transmissions" reveal at the bottom of the field; CSS handles hover/focus-within, this covers
-  touch browsers that don't reliably hover or focus a tapped `<button>`.
+  transmissions" reveal (the bottom-centre `.mark.bc` block); CSS handles hover/focus-within, this
+  covers touch browsers that don't reliably hover or focus a tapped `<button>`.
 - `assets/js/cutouts.js` — the cutouts compositor / collage tool (`cutouts.html` only). Pool =
   `WORKS.filter(cutout)` **plus** `CUTOUTS_EXTRA`. Controls (bottom-left panel): blend (**`normal`
   default** — screen/difference wash the halftone cutouts out, normal layers them), scale range,
@@ -122,10 +129,11 @@ however the blend is set. Dark ink needs `invert`.
 config in `.claude/launch.json` (`python3 -m http.server 4173`) — then on **both** pages check:
 zero console errors; no 404s in the network log (thumbs actually served, not originals); lightbox
 opens full-res, arrows/Escape work, focus returns on close; grid drags, flicks, wheels, wraps
-seamlessly, Tab pans to tiles; field wheel-scroll is damped and speed-capped (scrollbar drag stays
-native); no vertical voids taller than ~1.2 viewports in the field; sound toggles on and off
-again; check 375 / 768 / 1280 / 1920px widths — piece sizes must respect the px clamps at all
-four; `prefers-reduced-motion` leaves a static, readable, natively-scrolling page. On **cutouts**:
+seamlessly, Tab pans to tiles; the field flows — pieces surface and dissolve at a steady pace with
+no console churn, nothing overflows the fixed viewport (no scroll), hovering a piece holds it, and
+clicking opens the lightbox; sound toggles on and off again; check 375 / 768 / 1280 / 1920px widths
+— the field re-tiers (piece count + sizes) and the grid re-zooms at each; `prefers-reduced-motion`
+leaves a static, readable page (the field shows a still arrangement, no flow). On **cutouts**:
 zero console errors, no 404s (derivatives served); reload draws a new composition; each control
 (blend / scale / motion / count / recompose / save frame / invert) works; tap-to-pin grabs a
 visible piece; nothing overlaps at 375px and the corner links clear the sound toggle + panel.
@@ -154,10 +162,12 @@ mid-2026, then restructured by a collaborator's PR). These are settled judgement
 accidents or oversights — don't "improve" them away without the artist asking.
 
 ### The two pages are deliberate opposites
-The **field** (`field.html`) is chaos: scattered sizes, overlaps, pieces that migrate every
-10–18s, out-of-phase opacity "humming". The **grid** (`index.html`) is order: uniform tiles on
-an infinite draggable 2D sheet. Same works, two infinities. Don't let features from one leak
-into the other (e.g. the grid intentionally has no hum or migrations — it's the calm page).
+The **field** (`field.html`) is chaos: a scrollless full-screen window where big pieces surface
+and dissolve on their own at a steady, gentle pace, overlapping, out-of-phase opacity "humming".
+You only watch and click one open. The **grid** (`index.html`) is order: uniform tiles on an
+infinite draggable 2D sheet. Same works, two moods. Don't let features from one leak into the
+other (e.g. the grid intentionally has no hum — it's the calm page), and don't let the field
+become something you *arrange* — that's the collage. Reception, not authorship, keeps them apart.
 
 ### The grid is the landing page (Dec 2026)
 `index.html` is the **grid** — it's what opens at the domain root. The field moved to
@@ -217,10 +227,28 @@ originals are shown at full res (hard rule 1 — never shrink them); this only h
 load time ever needs a real cut, the move is a new mid-size derivative tier (like `images/cutouts/`
 but ~1600px), not touching the originals — deferred as more build machinery.
 
+### The field became a scrollless, flowing window (Dec 2026)
+Once the grid took over as the landing page, the field was no longer the front door and stopped
+earning its old form (a tall, scroll-through page of banded, migrating pieces, weak on mobile). It
+was reworked into a fixed, full-screen **window**: a steady handful of big pieces surface, hold, and
+dissolve on their own — constant gentle turnover, never a scroll. This was chosen over cutting the
+field entirely, because it keeps two things the grid can't give: it shows the work **big**, and it
+keeps surfacing pieces you'd skip past in the grid. It must stay *reception, not authorship* — you
+watch and click, you never drag or arrange (that's the collage; a movable field would blur the two).
+Decisions settled while building it: pace is **constant and gentle**, not slow (a visitor who lands
+on a piece they dislike only waits a moment for it to change) and not choppy; pieces are spread by a
+coarse **zone grid** so the centre doesn't pile up; **no titles or numbers** on the field (they'd
+clutter the flow — details live in the lightbox); hovering **holds** a piece so it can't vanish
+mid-click. Known open thread: the works are mostly similar-aspect portraits, so variety comes from
+*size* (a wide range + occasional feature-size), not shape. If shape variety is ever wanted, the
+plan is a **curated** `field:"wide"` flag per work in `works.js` (artist opts specific pieces into a
+landscape crop), never random auto-cropping — a random crop beheads a portrait pylon.
+
 ### Things that were tried and rejected
 - **Tilted/rotated pieces** on the field — rejected; everything sits square.
 - **The field as an infinite draggable plane** — built, shipped, and reverted at the artist's
-  request. The field scrolls; the *grid* is the infinite canvas. Don't re-propose.
+  request. The *grid* is the infinite canvas; the field is now a fixed, scrollless window (see
+  below). Don't re-propose a draggable field.
 - **Weighted/damped scrolling** on the field (`assets/js/scroll.js`, now unloaded) — tried at
   full strength, then softened, then removed as both laggy and not to taste. Native scroll won.
 - **Migration protection** (pieces refusing to move while hovered) — removed on request.
@@ -235,12 +263,9 @@ but ~1600px), not touching the originals — deferred as more build machinery.
   at max zoom (was 1400px once; that made 500–900KB "thumbnails" and got cut ~4×); the phone tier
   (400px) covers a ~125px phone tile up to ~3× DPR. Raising the phone cap or `JPEG_QUALITY_SM`
   trades mobile weight for sharpness-when-zoomed.
-- **The seed `20260713`** (`assets/js/field.js`): makes every visit *open* with the same
-  arrangement before diverging randomly. Changing it reshuffles the opening composition —
-  a legitimate artistic act, but the artist's, not yours.
-- **updateStatic reads-then-writes in two phases** (`assets/js/field.js`): interleaving rect
-  reads with style writes forced ~one layout pass per piece per scroll frame and visibly
-  lagged a Mac at 49 works. Keep the phases separate however the function evolves.
+- **The seed `20260713`** (`assets/js/field.js`, now removed): the old scrolling field opened
+  with a fixed seeded arrangement. The flowing field has no seed — every visit is a fresh,
+  unseeded flow (seed the spawn order like the grid if a stable field is ever wanted).
 
 ### Sound
 - The hum is **synthesised live** (Web Audio, `assets/js/sound.js`), not a file — a compressed

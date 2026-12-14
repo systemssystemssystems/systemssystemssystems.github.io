@@ -8,16 +8,18 @@ plain HTML, CSS, and JavaScript. no framework, no build step, no dependencies.
 | | |
 |---|---|
 | ![the field](docs/field.jpg) | ![the grid](docs/grid.jpg) |
-| **the field** — scattered pieces that migrate | **the grid** — an endless drag-to-drift sheet |
+| **the field** — big pieces that surface and dissolve | **the grid** — an endless drag-to-drift sheet |
 
 ## the three rooms
 
-- **the field** (`field.html`) — every piece scattered across a long, slow scroll. Each one
-  dissolves and reappears somewhere new on its own clock, hums between opacities, and fizzes with
-  static as the cursor approaches. Scroll parallax drifts them at different speeds — and scrolling
-  itself is deliberately heavier than a normal page: wheel and touch are damped and speed-capped so
-  the works drift past rather than fly (keyboard and scrollbar stay native; `prefers-reduced-motion`
-  gets an ordinary page). Click any piece for the full-resolution lightbox.
+- **the field** (`field.html`) — a scrollless, full-screen window. A steady handful of pieces,
+  shown big, surface across the screen, hold a while, and dissolve as new ones fade up elsewhere —
+  constant gentle turnover, so there's always something new in front of you without a stampede. They
+  hum between opacities and fizz with static as the cursor approaches; hovering a piece **holds** it
+  so one you like won't vanish before you can click it. You only watch and click — no scrolling, no
+  arranging (that's the collage). A shuffled queue cycles the whole set before repeating, so it keeps
+  surfacing pieces you'd skip in the grid. Click any piece for the full-resolution lightbox.
+  (`prefers-reduced-motion` gets a still arrangement, no flow.)
 - **the grid** (`index.html` — the landing page) — the full set in strict rows and columns, repeating
   endlessly in every direction, shuffled into a random order so it reads as a mix (tiles show just
   their number — titles stay in the manifest but are hidden while you browse). It opens on a centred
@@ -41,7 +43,7 @@ plain HTML, CSS, and JavaScript. no framework, no build step, no dependencies.
   over a dark noise bed, breathing slowly. Phones get the same soul re-voiced up an octave or two,
   since phone speakers can't say 50 Hz. Lingering on a piece quickens it. Off until asked for.
 
-Motion, static, and migration all stand down when the visitor has `prefers-reduced-motion` set.
+Motion, static, and the field's flow all stand down when the visitor has `prefers-reduced-motion` set.
 
 ## repo map
 
@@ -49,14 +51,14 @@ Motion, static, and migration all stand down when the visitor has `prefers-reduc
 |---|---|
 | `works.js` | **the manifest — the only file that changes day-to-day.** One entry per artwork, newest at the top. Kept at the root on purpose: it's content, not code. Optional `cutout` / `invert` flags mark a work for the cutouts page. |
 | `index.html` (grid / landing), `field.html`, `cutouts.html`, `404.html` | the pages (Pages requires these at the root); `grid.html` is a redirect to `/` for old links |
-| `assets/js/field.js` | the field: banded placement, responsive sizing, migration, parallax, cursor static |
+| `assets/js/field.js` | the field: a scrollless flowing window — zone-spread placement, spawn/hold/dissolve turnover, hover-to-hold, cursor static |
 | `assets/js/grid.js` | the grid: the 3×3 wrap trick, drag/flick/wheel camera, keyboard pan |
 | `assets/js/cutouts.js` | the cutouts compositor: sampling, blend/scale/motion, pin, PNG export, page invert |
 | `assets/js/cutouts-extra.js` | manifest of cutout-only works — loaded only by the cutouts page (see below) |
-| `assets/js/scroll.js` | the weighted scroll: damped, speed-capped wheel/touch — tried, not currently loaded by any page (native scroll won) |
+| `assets/js/scroll.js` | the weighted scroll: damped, speed-capped wheel/touch — tried, not loaded by any page (native scroll won, and the field is now scrollless anyway) |
 | `assets/js/lightbox.js` | shared by field + grid: the lightbox, HTML-escaping, thumb resolution |
 | `assets/js/sound.js` | the hum, synthesized live with WebAudio |
-| `assets/js/transmissions.js` | touch fallback for the "other transmissions" reveal on the field page |
+| `assets/js/transmissions.js` | touch fallback for the "other transmissions" reveal (bottom-centre of the field) |
 | `assets/css/site.css` | all styling; palette variables at the top, then the cutouts + mobile blocks at the bottom |
 | `images/` | **the originals. these are the artworks — never resized, recompressed, or renamed.** |
 | `images/thumbs/` | generated inline derivatives + `index.js` manifest (see below) |
@@ -161,12 +163,12 @@ redirect). `.nojekyll` tells Pages to serve the files as-is. Pushing to `main` *
 - palette lives in `:root` in `assets/css/site.css` — `--ground` near-black, `--bone` off-white,
   `--dim` gray, `--hot` white. Everything lowercase; VT323 for the title tower, IBM Plex Mono for
   everything else.
-- layout of the field is seeded (`mulberry32(20260713)`) so first paint is identical for everyone;
-  the *migrations* afterward are truly random. Every host piece owns one vertical band of the
-  field, so density stays even — no voids, no pile-ups — and sizes are rolled in `vw` but clamped
-  in `px` per device tier (phone / tablet / desktop), so the work reads properly from a phone to an
-  ultrawide. Width changes re-place the field after a short debounce so breakpoint changes take
-  effect without a reload.
+- the field keeps a steady population of pieces (7 desktop / 5 tablet / 3 phone). Each new piece
+  lands in the emptiest cell of a coarse zone grid, so coverage stays even across the screen without
+  reading as a grid, and its size is rolled from a wide `px` range per device tier (with an
+  occasional larger "feature" piece) so the flow has big/small rhythm. Hovering holds a piece;
+  otherwise it dissolves after a few seconds and a replacement fades up elsewhere. Width changes
+  re-tier and rebuild after a short debounce so breakpoint changes take effect without a reload.
 - all text is decoration-light: corner marks, tiny letterspaced captions, no chrome.
 
 ## images
