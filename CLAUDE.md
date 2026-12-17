@@ -95,6 +95,16 @@ and `images/cutouts/`.
 - `assets/js/cutouts-extra.js` — `CUTOUTS_EXTRA`, the manifest of **cutout-only** works, loaded
   **only** by `cutouts.html`. Each `src` points straight at a committed derivative in
   `images/cutouts/`. Kept out of `works.js` so it can't affect field/grid numbering.
+- `shop.html` + `products.js` (root, artist-edited like `works.js`) + `assets/js/shop.js` — the
+  **shop**, a proof of concept (Dec 2026), reached by the `buy →` link under `sound on` on the grid
+  and field (`#soundToggle.lift` raises the toggle a line to make room). A messy grid: every product
+  sits in an even grid cell, then gets a random size / nudge / z-index per load so pieces overlap.
+  **No words on purpose** — no titles, prices or labels; **size says the type** (postcards small in
+  one cell, posters big across two). Mock-ups are CSS-dressed thumbs (border, stacked layers for
+  packs). Clicking opens the work in the shared lightbox. Checkout is planned as **Stripe Payment
+  Links** (static-site friendly, no server): a product's `link` turns on a small `buy` under it;
+  empty `link` = nothing shown. Prices in `products.js` are placeholder notes, not displayed.
+  `noindex` until it's real. Styles are scoped under `.shopbody`.
 - `images/thumbs/` — generated, in **two tiers**: `images/thumbs/` (standard, max 640px) and
   `images/thumbs/sm/` (phone, max 400px). `index.js` holds two maps, `window.THUMBS` (standard) and
   `window.THUMBS_SM` (phone), both `original filename → thumb filename`. `thumbFor()` (lightbox.js)

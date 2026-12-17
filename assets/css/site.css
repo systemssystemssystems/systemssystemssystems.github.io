@@ -327,6 +327,9 @@ button.mark{
 }
 button.mark:hover{ color:var(--hot); }
 .mark.bl{ bottom:16px; left:22px; top:auto; }
+/* the sound toggle sits one line up when a "buy" link takes the corner under it.
+   #id so it beats the corner rules (incl. the phone ones) whatever the page */
+#soundToggle.lift{ bottom:38px; }
 .mark.playing::before{
   content:'\25CF  ';
   color:var(--hot);
@@ -475,6 +478,64 @@ body.gridlanding.intro-done .gridintro{ opacity:0; }
 }
 
 /* ================================================================
+   SHOP (shop.html) — a raw, basic-html catalogue over the usual ground.
+   No hover effects, no shadows: things just sit there. An even grid
+   underneath; each piece is rolled a size, a nudge and a stacking
+   order per load in assets/js/shop.js (--span, --fill, --dx, --dy,
+   z-index) so they spill over and pile on each other. Scoped under .shopbody so it can't touch the other pages.
+   ================================================================ */
+.shopbody{ min-height:100vh; }
+.shopgrid{
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr));
+  grid-auto-flow:row dense;
+  align-items:start;
+  gap:46px 22px;
+  padding:110px 22px 160px;
+  overflow-x:clip;   /* pieces spill off the right edge rather than making the page scroll sideways */
+}
+.product{
+  grid-column:span var(--span, 1);
+  position:relative;
+  display:flex; flex-direction:column; align-items:flex-start; gap:10px;
+  transform:translate(var(--dx, 0), var(--dy, 0));
+}
+
+/* the mock-up: a button so it's clickable/tabbable, but it looks like nothing */
+.product .mock{
+  position:relative; display:block; width:var(--fill, 100%);
+  background:none; border:none; padding:0; cursor:pointer;
+}
+.product .mock:focus-visible{ outline:1px solid var(--hot); outline-offset:4px; }
+.product .sheet{ position:relative; display:block; z-index:1; background:var(--bone); }
+.product .sheet img{ display:block; width:100%; object-fit:cover; user-select:none; -webkit-user-drag:none; }
+
+/* postcard: a6 (≈ 1 : 1.41), thin border */
+.postcard .sheet{ padding:4px; }
+.postcard .sheet img{ aspect-ratio:105/148; }
+/* packs: the cards underneath peek out up-and-right, one per layer */
+.product .layer{
+  position:absolute; z-index:0; inset:0;
+  background:#bdbbb6; border:1px solid var(--ground);
+}
+.product .layer:nth-child(1){ transform:translate(5px,-5px); }
+.product .layer:nth-child(2){ transform:translate(10px,-10px); background:#a3a19c; }
+.product .layer:nth-child(3){ transform:translate(15px,-15px); background:#8b8984; }
+.product .layer:nth-child(4){ transform:translate(20px,-20px); background:#73716d; }
+.pack .mock{ margin-top:calc(var(--layers) * 5px); }
+
+/* poster: a-series portrait, wide margin */
+.poster .sheet{ padding:8% 8% 13%; }
+.poster .sheet img{ aspect-ratio:1/1.414; }
+
+.product .info{
+  font-size:10px; letter-spacing:.14em; color:var(--dim); text-transform:lowercase;
+  line-height:1.7; white-space:nowrap;
+  /* the same dark glow as the corner marks, so the words survive a piece on top */
+  text-shadow:0 1px 2px rgba(8,8,10,.95), 0 0 10px rgba(8,8,10,.85);
+}
+.product .buy{ color:var(--bone); text-decoration:underline; text-underline-offset:3px; }
+
+/* ================================================================
    MOBILE — last in the file so it always wins on small screens
    ================================================================ */
 @media (max-width:640px){
@@ -500,6 +561,8 @@ body.gridlanding.intro-done .gridintro{ opacity:0; }
   .canvasbody .mark.bl{ left:22px; right:auto; }
   .canvasbody .mark.br{ left:auto; right:22px; bottom:calc(14px + env(safe-area-inset-bottom)); }
 
+  #soundToggle.lift{ bottom:calc(36px + env(safe-area-inset-bottom)); }
+
   /* the title tower, sized for phones */
   .intro h1{
     font-size:23vw;
@@ -516,6 +579,10 @@ body.gridlanding.intro-done .gridintro{ opacity:0; }
 
   /* grid page: three columns on phones (more works in view) */
   .grid{ grid-template-columns:repeat(3, 1fr); gap:14px; }
+
+  /* shop: narrower columns so phones still get a loose, mixed sheet */
+  .shopgrid{ grid-template-columns:repeat(3, 1fr); gap:28px 14px; padding:80px 14px 110px; }
+  .product .info{ font-size:9px; letter-spacing:.08em; }
 }
 
 /* ================================================================

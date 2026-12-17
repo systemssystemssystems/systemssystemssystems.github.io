@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>systemssystemssystems — shop</title>
+<meta name="description" content="systemssystemssystems — postcards and prints of the pylons.">
+<link rel="canonical" href="https://systemssystemssystems.faith/shop.html">
+<meta name="theme-color" content="#08080a">
+<!-- mock-ups only for now: keep it out of search until it's real -->
+<meta name="robots" content="noindex">
+
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body class="shopbody">
+
+<div class="grain" aria-hidden="true"></div>
+
+<div class="mark tl">systems systems systems</div>
+<div class="mark tr"><a href="index.html">grid &rarr;</a></div>
+<div class="mark br"><a href="field.html">field &rarr;</a></div>
+
+<!-- filled by assets/js/shop.js from products.js -->
+<main class="shopgrid" id="shopgrid"></main>
+
+<!-- lightbox (same markup as index.html / field.html — keep in sync) -->
+<div class="box" id="box" role="dialog" aria-modal="true" aria-label="image viewer">
+  <div class="boxstage" id="boxStage">
+    <button class="nav prev" id="prev" aria-label="previous image"></button>
+    <img id="boxImg" alt="">
+    <button class="nav next" id="next" aria-label="next image"></button>
+  </div>
+  <div class="cap" id="boxCap"></div>
+  <a class="boxdl" id="boxDl" download>save &darr;</a>
+  <div class="reel" id="boxReel" aria-label="more works"></div>
+  <button class="close" id="close" aria-label="close image viewer">close ×</button>
+</div>
+
+<script src="works.js"></script>
+<script src="products.js"></script>
+<script src="images/thumbs/index.js"></script>
+<script src="assets/js/lightbox.js"></script>
+<script src="assets/js/shop.js"></script>
+</body>
+</html>
