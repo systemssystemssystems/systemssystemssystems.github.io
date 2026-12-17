@@ -123,6 +123,11 @@
     return p;
   }
   function recompose() {
+    // a fresh hand isn't the shared collage any more: drop its ?c= from the address bar
+    if (fromCode || /[?&]c=/.test(location.search)) {
+      fromCode = false;
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    }
     setActive(null);
     stage.innerHTML = '';
     pieces = [];
@@ -658,6 +663,7 @@
   function setSaving(on) {
     document.body.classList.toggle('saving', on);
     if (on) {
+      if (state.motion !== 'still') setMotion('still');   // freeze: what you save/share is what you see
       setActive(null);   // drop any selection halo before saving
       expOpts.negative = document.body.classList.contains('page-inverted');   // default to matching the screen
       syncExport();
@@ -672,10 +678,12 @@
 
   // ---- invert the whole page (negative look) ----
   var invertBtn = document.getElementById('cutinvert');
+  function setPageInverted(on) {
+    document.body.classList.toggle('page-inverted', on);
+    if (invertBtn) { invertBtn.classList.toggle('on', on); invertBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  }
   if (invertBtn) invertBtn.addEventListener('click', function () {
-    var on = document.body.classList.toggle('page-inverted');
-    invertBtn.classList.toggle('on', on);
-    invertBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    setPageInverted(!document.body.classList.contains('page-inverted'));
   });
 
   // controls toggle (phones only, hidden on desktop by CSS): the dev rows
@@ -809,8 +817,143 @@
     state.frame = v;
     document.body.classList.toggle('frame-phone', v === 'phone');
     if (v === 'phone') positionFrame();
+    lastView = viewRect();               // a shared collage re-fits against the current view
     syncButtons();
   }
+
+
+  // ---- collage codes: the whole composition written as a short text code, so
+  // a collage can be shared as a link (cutouts.html?c=CODE) and rebuilt exactly.
+  // (Later the same code can ride along with a print order.)
+  //
+  // Layout of the code (bytes, then base64url so it's safe in a URL):
+  //   header, 6 bytes: version · blend+flags · view width (2) · view height (2)
+  //     flags: 8 = page inverted, 16 = made in the phone frame
+  //   then 11 bytes per piece, bottom-most first (that order IS the stacking):
+  //     cutout key (2) · x (2) · y (2) · size (2) · rotation (2) · flags+opacity (1)
+  // Positions and sizes are stored relative to the "view" (the window, or the
+  // phone frame), so a collage made on a phone fits itself to a laptop and back.
+  // Cutouts are named by a 16-bit fingerprint of their filename, not their place
+  // in the list, so adding new works to works.js never breaks old links.
+  var CODE_VERSION = 1, PIECE_BYTES = 11, HEAD_BYTES = 6;
+  function cutKey(c) {                          // FNV-1a hash of the filename, folded to 16 bits
+    var s = c.thumb.split('/').pop(), h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return ((h >>> 16) ^ h) & 0xffff;
+  }
+  var BY_KEY = {};
+  POOL.forEach(function (c) { var k = cutKey(c); if (!BY_KEY[k]) BY_KEY[k] = c; });
+
+  function viewRect() {                         // the area a collage is "of"
+    return state.frame === 'phone' ? phoneRect() : { x: 0, y: 0, w: innerWidth, h: innerHeight };
+  }
+  // squeeze a number in lo..hi into 0..65535 (and back)
+  function q16(v, lo, hi) { return Math.round(clamp((v - lo) / (hi - lo), 0, 1) * 65535); }
+  function uq16(q, lo, hi) { return lo + (q / 65535) * (hi - lo); }
+  var POS_LO = -2, POS_HI = 3;                  // pieces may sit well off the edges
+  var SIZE_LO = -7, SIZE_HI = 4;                // log of (piece width / view width)
+
+  function encodeCollage(view) {
+    view = view || viewRect();
+    var W = clamp(Math.round(view.w), 1, 65535), H = clamp(Math.round(view.h), 1, 65535);
+    var flags = (Math.max(0, BLENDS.indexOf(state.blend)) & 7)
+              | (document.body.classList.contains('page-inverted') ? 8 : 0)
+              | (state.frame === 'phone' ? 16 : 0);
+    var b = [CODE_VERSION, flags, W >> 8, W & 255, H >> 8, H & 255];
+    pieces.slice().sort(function (a, c) { return a.z - c.z; }).forEach(function (p) {
+      var k = cutKey(p.cut);
+      var qx = q16((p.x - view.x) / W, POS_LO, POS_HI);
+      var qy = q16((p.y - view.y) / H, POS_LO, POS_HI);
+      var qs = q16(Math.log(Math.max(1e-6, parseFloat(p.el.style.width) / W)), SIZE_LO, SIZE_HI);
+      var rot = Math.round(((((p.rot || 0) % 360) + 360) % 360) / 360 * 65536) & 0xffff;
+      var op = Math.round((clamp(p.opacity != null ? p.opacity : 1, 0.05, 1) - 0.05) / 0.95 * 63);
+      b.push(k >> 8, k & 255, qx >> 8, qx & 255, qy >> 8, qy & 255, qs >> 8, qs & 255, rot >> 8, rot & 255,
+             (p.inv ? 128 : 0) | (p.pinned ? 64 : 0) | op);
+    });
+    return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeCollage(code) {                // → a plain description, or null if it isn't a valid code
+    var s, b = [];
+    try { s = atob(String(code).replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return null; }
+    for (var i = 0; i < s.length; i++) b.push(s.charCodeAt(i));
+    if (b.length < HEAD_BYTES || b[0] !== CODE_VERSION || (b.length - HEAD_BYTES) % PIECE_BYTES) return null;
+    var d = {
+      blend: BLENDS[b[1] & 7] || 'normal', inverted: !!(b[1] & 8), phone: !!(b[1] & 16),
+      W: (b[2] << 8) | b[3], H: (b[4] << 8) | b[5], items: []
+    };
+    if (!d.W || !d.H) return null;
+    for (var j = HEAD_BYTES; j < b.length && d.items.length < 60; j += PIECE_BYTES) {
+      var cut = BY_KEY[(b[j] << 8) | b[j + 1]];
+      if (!cut) continue;                       // a cutout that's since been removed: skip it
+      d.items.push({
+        cut: cut,
+        u: uq16((b[j + 2] << 8) | b[j + 3], POS_LO, POS_HI),
+        v: uq16((b[j + 4] << 8) | b[j + 5], POS_LO, POS_HI),
+        r: Math.exp(uq16((b[j + 6] << 8) | b[j + 7], SIZE_LO, SIZE_HI)),
+        rot: ((b[j + 8] << 8) | b[j + 9]) / 65536 * 360,
+        inv: !!(b[j + 10] & 128), pinned: !!(b[j + 10] & 64),
+        opacity: 0.05 + (b[j + 10] & 63) / 63 * 0.95
+      });
+    }
+    return d;
+  }
+
+  // lay a decoded collage out, fitted (whole, centred) into this screen's view
+  function buildCollage(d) {
+    setActive(null);
+    state.blend = d.blend;
+    setPageInverted(d.inverted);
+    setFrame(d.phone && !isMobile ? 'phone' : 'screen');   // phones are already phone-shaped
+    var T = viewRect(), f = Math.min(T.w / d.W, T.h / d.H);
+    var ox = T.x + (T.w - d.W * f) / 2, oy = T.y + (T.h - d.H * f) / 2;
+    stage.innerHTML = ''; pieces = [];
+    d.items.forEach(function (it) {
+      var p = spawnPiece(pieces.length, {
+        cutout: it.cut, x: ox + it.u * d.W * f, y: oy + it.v * d.H * f,
+        scale: it.r * d.W * f / BASE, rot: it.rot, invert: it.inv, opacity: it.opacity
+      });
+      p.pinned = it.pinned;
+      p.z = ++zTop; p.el.style.zIndex = p.z;   // keep the exact stacking order
+      applyFilter(p);
+    });
+    state.count = Math.min(30, pieces.length);
+    syncButtons();
+  }
+
+  // opened from a shared link? rebuild it. false = no (or a broken) code.
+  var fromCode = false;
+  function loadFromLink() {
+    var m = location.search.match(/[?&]c=([A-Za-z0-9_-]+)/);
+    var d = m && decodeCollage(m[1]);
+    if (!d) return false;
+    buildCollage(d);
+    fromCode = true;
+    return true;
+  }
+
+  // the link for what's on screen now: puts it in the address bar too, then
+  // hands it to the phone's share sheet, or copies it on a computer
+  var shareBtn = document.getElementById('expshare');
+  function shareLink() {
+    var url = location.origin + location.pathname + '?c=' + encodeCollage();
+    try { history.replaceState(null, '', url); } catch (e) {}
+    function said(t) {
+      if (!shareBtn) return;
+      shareBtn.textContent = t;
+      setTimeout(function () { shareBtn.textContent = 'copy link'; }, 1800);
+    }
+    // if copying is blocked, the link is still sitting in the address bar
+    function fallback() { said('link is in the address bar'); }
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ url: url }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { said('copied'); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+  if (shareBtn) shareBtn.addEventListener('click', shareLink);
 
   // ---- controls ----
   var BLENDS = ['normal', 'screen', 'lighten', 'difference', 'exclusion', 'multiply'];
@@ -855,18 +998,22 @@
   document.getElementById('cutless').addEventListener('click', function () { pushUndo(); state.count = Math.max(0, state.count - 1); recompose(); syncButtons(); });
   document.getElementById('cutrecompose').addEventListener('click', function () { pushUndo(); recompose(); });
 
-  var rz, lastW = innerWidth;
+  var rz, lastW = innerWidth, lastView = null;
   addEventListener('resize', function () {
     clearTimeout(rz);
     rz = setTimeout(function () {
       positionFrame();                    // the phone frame is height-based — keep it fitted
       if (innerWidth === lastW) return;   // height-only change — phone URL bar
       lastW = innerWidth;
+      // a collage opened from a link re-fits itself (via its own code) rather
+      // than being swapped for a new random hand, e.g. when a phone rotates
+      if (fromCode && lastView) { buildCollage(decodeCollage(encodeCollage(lastView))); lastView = viewRect(); return; }
       if (state.motion !== 'drift') recompose();
     }, 200);
   });
 
   if (reduce) state.motion = 'still';
-  recompose();
+  if (!loadFromLink()) recompose();       // a shared link rebuilds its collage; otherwise a new hand
+  lastView = viewRect();
   syncButtons();
 })();

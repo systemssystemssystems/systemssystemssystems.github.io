@@ -92,6 +92,18 @@ and `images/cutouts/`.
   — `ctrlKey` wheel + `gesturestart/change/end` preventDefault, and the canvas wheel always
   preventDefaults). Hit-testing is **alpha-accurate**. Primitives: `spawnPiece(z,opts)`, `pinPiece(p,on)`,
   `setActive(p)`, `applyFilter(p)`. Dev controls are intentionally still on the page while the look is decided.
+- **Collage codes / share links** (in `cutouts.js`, Dec 2026): `save` → `copy link` writes the whole
+  composition as a base64url code in `cutouts.html?c=CODE` (`encodeCollage` / `decodeCollage` /
+  `buildCollage`). 6-byte header (version, blend + page-invert + phone-frame flags, view w/h) + 11
+  bytes per piece in stacking order (cutout key, x, y, log-size, rotation, invert/pinned/opacity).
+  Positions are relative to the view (window or phone frame) and **fitted** into the opener's screen.
+  Cutouts are keyed by a **16-bit hash of the filename**, not list position, so adding works never
+  breaks old links — but **renaming or deleting a cutout file silently drops it from old links**.
+  Opening save freezes motion (what you share = what you see). A link-loaded collage re-fits on
+  width change instead of being redealt; recompose drops the `?c=` from the address bar. Changing
+  the byte layout means bumping `CODE_VERSION` and keeping a decoder for v1 (links are out there).
+  Intended later use: the code rides along with a print order (Stripe `client_reference_id` caps at
+  200 chars ≈ 14 pieces — would need compression or a cap for bigger collages).
 - `assets/js/cutouts-extra.js` — `CUTOUTS_EXTRA`, the manifest of **cutout-only** works, loaded
   **only** by `cutouts.html`. Each `src` points straight at a committed derivative in
   `images/cutouts/`. Kept out of `works.js` so it can't affect field/grid numbering.

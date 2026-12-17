@@ -756,6 +756,9 @@ body.cutoutbody.saving #cutexport{ display:flex; }
 .cutoutbody #cutexport .csave{ color:var(--bone); }
 .cutoutbody #cutexport .csave:hover{ color:var(--hot); }
 .cutoutbody #cutexport .csave::before{ content:"\2193\A0"; }   /* ↓ download */
+.cutoutbody #cutexport .cshare{ color:var(--bone); }
+.cutoutbody #cutexport .cshare:hover{ color:var(--hot); }
+.cutoutbody #cutexport .cshare::before{ content:"\2197\A0"; }   /* ↗ share link */
 .cutoutbody #cutexport .cback{ color:var(--dim); }
 .cutoutbody #cutexport .cback:hover{ color:var(--bone); }
 .cutoutbody #cutexport .cback::before{ content:"\2190\A0"; }   /* ← back */
